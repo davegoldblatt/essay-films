@@ -116,3 +116,24 @@ Dave's notes: (1) sounds are "boop beep" and harsh; (2) the predictions get no t
 - Bug: sound.py was killed for memory on the 24-minute timeline and assemble.sh did not notice (pipe hid the exit code), so the
   first v2 master carried the old 9-minute foley. Fixed with overlap-add convolution, float32, a tiled room tone, and pipefail.
 - Film is now 23:59. Nobody has watched v2 at speed or heard it.
+
+## Revision 3: the repo becomes a toolkit (28 Nov, late)
+
+Dave's notes: frame the repo around making other essay films, put the music in git, and write down the gotchas.
+
+- Paths in the entries above are the old ones. `src/engine.py`, `src/lib.py`, `src/props.py`, `src/sound.py`,
+  `src/music.py` and `src/render.py` are now `essayfilm/engine.py`, `desk.py`, `props.py`, `foley.py`, `mix.py` and
+  `cli.py`. The scene files, `chains_data.py` and this log moved to `films/aeon/`. `src/assemble.sh` became
+  `./film aeon assemble`. `sound_v1.py` and `sound_v2.py` are in `films/aeon/history/`.
+- Moved out of the engine and into this film: the LOG-PERPLEXITY readout (now a generic gauge, set in `base.py`)
+  and the music plan (`score.py`). Moved from this film into the engine: the caption splitter (`Scene.capx`).
+- New: `./film` with `new`, `render --jobs`, `assemble`, `check`, `fingerprint`; a template film; guards against
+  assembling from a stale scene; `tools/measure_audio.py` (the script behind the sound measurements above).
+- Checked, not assumed: 120 sample frames and all 20 event logs hash the same before and after the move. The foley
+  bus, the music bus and the final mix are bit-identical. The master assembled from the new layout has the same
+  SHA-256 as the published one (70a7a970...9c291b).
+- The template film was scaffolded with `./film new`, rendered on two workers and assembled. One still from its
+  encoded master was looked at. Nobody has watched or heard it.
+- Music is now in git under `films/aeon/music/` (17 WAVs, 378 MB).
+- Still true: nobody in this workspace has watched Aeon at speed or heard it.
+

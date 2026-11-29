@@ -1,21 +1,39 @@
-"""Foley, version 3: recorded CC0 samples (Kenney packs, see samples/LICENSE) for every impact, synthesis only for long friction beds.
-Version 2 notes follow.
+"""Foley: the film's sound effects, built from the same event log the picture was drawn from.
 
-Foley in numpy, version 2. Designed blind, checked against measurements of real recordings.
+Every scene logs what happens on screen with snd(t, name, ...). This module turns that log into one stereo track.
+Impacts are recorded CC0 samples (Kenney packs in samples/, see samples/LICENSE.txt). Only long friction sounds
+(writing, sliding, the printer, the phone buzz) are synthesized, and those are kept dark. Everything sits in one
+small synthetic room over a quiet room tone.
 
-What changed from v1 (kept as sound_v1.py): no pure sine tones anywhere. Impacts are modal: a struck object
-rings in many damped modes at once, excited by a short contact pulse, and higher modes die faster. Scratches
-are friction: noise whose level and brightness follow the speed of the stroke. Everything sits in one small
-synthetic room. The picture's event log drives it, as before."""
+The vocabulary, i.e. the names snd() understands:
+
+    paper     a sheet landing                      (Desk.mv logs this for you)
+    slide     something pushed across the desk     kw: dur
+    slap      a card or sticker slapped down
+    stamp     rubber stamp onto paper              (Desk.stamp logs this)
+    write     pencil, pen, marker or crayon        kw: dur, kind, cont   (Desk.write and Desk.stroke log this)
+    clack     a hard tile falling flat on wood     vol > 1 is a big one
+    tick      a small wooden tock
+    lamp      one plastic switch
+    buzz      a phone rattling on wood
+    printer   pins and carriage in a box           kw: dur
+    plane     a hand plane taking a shaving        kw: dur
+    whoosh    air, for a fast move                 kw: dur
+    scan      a scanner pass (currently silent)
+
+Every name takes vol (default 1.0). A name that is not in this list makes no sound; build() says so.
+To add a sound, add a branch to sampled() (recorded) or _one() (synthesized) and a line here.
+
+History: versions 1 and 2 were fully synthesized and both sounded harsh to a listener. Measuring recorded foley
+showed why: real impacts carry almost nothing above 1 to 2 kHz. See docs/GOTCHAS.md."""
 import os, json, zlib, wave
 import numpy as np
 from scipy.signal import fftconvolve, oaconvolve, butter, sosfilt
 
 SR = 48000
-OUT = os.environ.get('AEON_OUT', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'out')) + '/'
-SAMPLES = os.environ.get('AEON_SAMPLES', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'samples')) + '/'
-ORDER_FILE = OUT + 'order.json'
-ORDER = ['s01', 's02', 's03', 's04', 's05', 's06', 's07', 's09', 's10', 's12', 's12b', 's13', 's14', 's15', 's16']
+FPS = 30
+SAMPLES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'samples') + '/'
+KNOWN = ('paper', 'slide', 'slap', 'stamp', 'write', 'clack', 'tick', 'lamp', 'buzz', 'printer', 'plane', 'whoosh', 'scan')
 
 
 def rng_for(*k):
@@ -307,15 +325,19 @@ def room_ir(seed, rt60=0.26, dur=0.4):
     return h
 
 
-def build():
-    order = json.load(open(ORDER_FILE)) if os.path.exists(ORDER_FILE) else ORDER
+def build(out):
+    """event logs in `out` (order.json + one <scene>.json each) -> out/foley_bus.wav"""
+    order = json.load(open(out + 'order.json'))
     off, total, evs = [], 0.0, []
     for nm in order:
-        j = json.load(open(OUT + nm + '.json'))
+        j = json.load(open(out + nm + '.json'))
         off.append(total)
         for (t, name, kw) in j['sfx']:
             evs.append((total + t, name, kw))
-        total += j['frames'] / 30.0
+        total += j['frames'] / float(FPS)
+    unknown = sorted({name for (_, name, _) in evs if name not in KNOWN})
+    if unknown:
+        print('warning: no sound for', ', '.join(unknown), '(not in foley.KNOWN, so these events are silent)')
     n = int(total * SR)
     L, R = np.zeros(n + SR, np.float32), np.zeros(n + SR, np.float32)
     for i, (t, name, kw) in enumerate(evs):
@@ -341,12 +363,8 @@ def build():
         blk = (blk / blk.std() * 10 ** (-45 / 20.0)).astype(np.float32)
         st[:, c] += np.tile(blk, n // len(blk) + 1)[:n] * gain
     print('events', len(evs), 'dur %.2f' % total, 'rms dBFS %.1f' % (20 * np.log10(np.sqrt(np.mean(st[::7] ** 2)))))
-    w = wave.open(OUT + 'mast.wav', 'wb')
+    w = wave.open(out + 'foley_bus.wav', 'wb')
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes((np.clip(st, -1, 1) * 32767).astype(np.int16).tobytes())
     w.close()
-    json.dump(dict(offsets=dict(zip(order, off)), total=total), open(OUT + 'timeline.json', 'w'))
-
-
-if __name__ == '__main__':
-    build()
+    json.dump(dict(offsets=dict(zip(order, off)), total=total), open(out + 'timeline.json', 'w'))

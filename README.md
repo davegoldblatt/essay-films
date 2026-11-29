@@ -1,53 +1,84 @@
-# aeon-film
+# essay-films
 
-A video essay of Dave Goldblatt's "What to Expect From Aeon" (Quick Hits, 28 Nov 2026), drawn entirely in Python.
-Everything happens on one desk seen from above: machine output arrives printed and gets a green stamp, human
-understanding is pencil and red marker drawn stroke by stroke, and the predictions are dominoes.
+A toolkit for turning written essays into films, drawn entirely in Python. No footage, no image or video model:
+every frame is computed, the sound effects are built from the picture's own event log, and one command joins it all
+into a finished file.
 
-This repo is also the starting point for turning other essays into films. The engine is reusable; the scene
-files are one worked example.
+Each film is a folder. The toolkit is shared.
 
-## Layout
+| Film | Essay | Length | Watch |
+| --- | --- | --- | --- |
+| [`films/aeon`](films/aeon) | [What to Expect From Aeon](https://davesquickhits.substack.com/p/what-to-expect-from-aeon), Quick Hits, Nov 2026 | 23:59 | [YouTube](https://youtu.be/qYpzRWO-CB4) |
 
-| Path | What it is |
-| --- | --- |
-| `src/engine.py` | Sprites, camera, baked desk plate, light map, captions, HUD, encoder pipe |
-| `src/lib.py` | Desk scene base: sliding paper, handwriting, strokes, stamps, camera keys, day light |
-| `src/props.py` | Procedural props: papers, phone, cards, tickets, stamps, tools, dominoes |
-| `src/scenes_a.py`, `scenes_b.py` | The essay's scenes (opening through the pipeline, then Tier 0 to the end) |
-| `src/chains_data.py`, `scenes_c.py` | The six prediction chains: text, then the scene builder and vignettes |
-| `src/sound.py` | Foley from the picture's event log: recorded CC0 samples plus synthesized friction beds |
-| `src/music.py` | Lays music stems under the foley, section by section |
-| `src/render.py` | `sheet`, `still`, `dur`, `events`, `order`, `render` commands |
-| `samples/` | Kenney CC0 sound packs, converted to 48 kHz mono WAV (see `samples/LICENSE.txt`) |
-| `fonts/` | Open-licensed fonts the film uses (OFL, GUST, Bitstream Vera licence) |
-| `PRODUCTION_LOG.md` | Who decided what, what was read, bugs, what nobody has checked |
+## Start the next one
 
-Not in the repo: `out/` (renders), `stills/`, `work/`, and `music/` (the Suno tracks and stems; put them back
-in `music/` as `Uneasy_Silence.wav`, `A_Quiet_Morning.wav` and a `Curious_Forward_Motion/` stems folder).
+    pip install -r requirements.txt          # plus ffmpeg on PATH
+    ./film new my_essay "The Essay's Title"  # copies films/_template
+    ./film my_essay sheet s01                # contact sheet of scene s01 -> films/my_essay/stills/
+    ./film my_essay render --jobs 2          # one mp4 per scene -> films/my_essay/out/
+    ./film my_essay assemble                 # foley, music, join, mux, checks -> films/my_essay/out/my_essay.mp4
 
-## Build
+The template is a working 23-second film whose two scenes use most of the toolkit. Render it, read
+`films/my_essay/scenes.py`, then replace the scenes with your own. `./film` with no arguments lists every command.
 
-    pip install -r requirements.txt        # plus ffmpeg on PATH
-    cd src
-    python render.py dur                   # scene lengths, warns on 3-line captions
-    python render.py sheet c1 12           # contact sheet of one scene into stills/
-    python render.py render s01 s02 ...    # one mp4 + one event log per scene into out/
-    ./assemble.sh                          # event logs -> foley -> music -> concat -> mux -> checks
+Before you start, read [docs/MAKING_A_FILM.md](docs/MAKING_A_FILM.md) (the process, from essay to upload) and
+[docs/GOTCHAS.md](docs/GOTCHAS.md) (what went wrong on the first film, so it does not go wrong again).
+Agents: [CLAUDE.md](CLAUDE.md) has the short version and the rules.
 
-Rendering is about 40 to 100 ms a frame on one core. Run two `render` processes side by side.
+## What is where
 
-## Making the next one
+    film                    the command
+    essayfilm/              the toolkit. Nothing in here knows about any particular film.
+      engine.py               sprites, camera, baked plates, light, captions, the readout, the encoder pipe
+      desk.py                 a ready-made world: a wooden desk from above with paper, pens, stamps, a lamp, a window
+      props.py                things to put on the desk: sheets, pads, cards, tickets, phones, dominoes, tools
+      foley.py                sound effects from the event log (recorded samples plus a little synthesis)
+      mix.py                  music under the foley, and the final mix
+      project.py, cli.py      finding a film, and the ./film commands
+    films/
+      _template/              what `./film new` copies
+      aeon/                   the first film: scenes, the six prediction chains, the music plan, the music, the log
+    samples/                CC0 sound samples (Kenney), shared by every film
+    fonts/                  open-licensed fonts, shared by every film
+    tools/measure_audio.py  numbers for judging a sound without hearing it
+    docs/                   the process and the gotchas
 
-1. Read `PRODUCTION_LOG.md` first, then the `code-film-production` skill.
-2. Keep `engine.py`, `lib.py`, `props.py`, `sound.py`, `render.py`. Write new scene files.
-3. A scene is a class with `build()`: schedule captions with `cap()`, drop things with `mv()`, write with
-   `write()` and `stroke()`, stamp with `stamp()`, move the camera with `key()`. Everything that makes a sound
-   logs an event, and the sound is built from that log.
-4. Review contact sheets before every full render.
+A film's folder holds its scene code, its `music/` (in git) and its `PRODUCTION_LOG.md`. Its `out/` and `stills/`
+are rebuilt from the code and are not in git.
 
-## Known gaps
+## How a film is put together
 
-- Nobody has watched a full render at speed inside this workspace, and the sound was designed without hearing it.
-- Plates mirror at their borders: keep props inside a scene's `rect`.
-- Captions are split automatically only in the chain scenes (`pieces()` in `scenes_c.py`).
+1. **Scenes.** A scene is a class with a `build()` method. It lays out a timeline of captions and silent beats, then
+   pins things to it: a page slides in, a hand writes, a stamp lands, the camera moves. Everything that would make a
+   sound logs an event as it is scheduled.
+2. **Render.** Each scene is drawn frame by frame at 1920x1080, 30 fps, and piped straight into its own H.264 file,
+   with its event log beside it.
+3. **Foley.** The event logs of all scenes, in running order, become one sound-effects track.
+4. **Music.** If the film has a music plan, the tracks are laid under the foley by scene and by cue.
+5. **Master.** The scene files are joined without re-encoding and the sound is added. Then the file is decoded end to
+   end and its loudness measured.
+
+Because sound and music are built from the logs, changing a sound or the music never needs a re-render, and
+changing one scene only needs that scene rendered again.
+
+## When the toolkit is not enough
+
+- **A new prop or a new sound.** Build it in the film's own folder first. Move it into `props.py` or `foley.py` when
+  a second film wants it.
+- **A world that is not a desk.** The engine does not know about desks. Write a module beside `desk.py` that
+  subclasses `engine.Scene` and supplies `camera`, `light` and `draw`.
+- **Any change to `essayfilm/`.** Run `./film aeon fingerprint` first and `./film aeon fingerprint --check` after.
+  It hashes sample frames and the event log of every scene, so you know whether the change moved a pixel of a film
+  that is already published.
+
+## Requirements
+
+Python 3 with numpy, scipy, Pillow, opencv-python-headless and fonttools, and ffmpeg with libx264. The first film was
+built with Python 3.13, numpy 2.5, scipy 1.18, Pillow 12.3, OpenCV 5.0 and ffmpeg 6.1 on two cores and 7 GB of RAM.
+A frame takes 40 to 100 ms on one core.
+
+## Licences of what is bundled
+
+- `samples/`: Kenney sound packs, CC0. See `samples/LICENSE.txt`.
+- `fonts/`: open licences (SIL OFL, Apache 2.0, GUST, Bitstream Vera). `fonts/LICENSES.md` lists each one.
+- `films/aeon/music/`: Dave's own tracks, made with Suno. They belong to that film.

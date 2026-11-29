@@ -1,14 +1,14 @@
 """Act two and three: the curve, the pipeline, the dominoes, the premise, the coda. S09 to S16."""
-from lib import *
+from base import *
 from scenes_a import PENC, GRN, acc, tape, shadow_rect
 
 INKB = (28, 62, 170)
 
 
-class Late(Desk):
-    """after the dam breaks the HUD reads 0.70"""
+class Late(Base):
+    """after the dam breaks the gauge reads 0.70, in green"""
 
-    def ppl_at(s, t):
+    def gauge_at(s, t):
         return ('0.70', True)
 
 
@@ -67,7 +67,7 @@ def band_sprite(s=1.3):
     return from_pil(im, s, 0, 0)
 
 
-class S09(Desk):
+class S09(Base):
     name, slug, fin = 's09', '0.70 IS NOT JUST VIBES', 0.5
     rect = (-1300, -800, 1300, 800)
 
@@ -136,7 +136,7 @@ class S09(Desk):
 
 
 # ---------------------------------------------------------------- S10 pipeline
-class S10(Desk):
+class S10(Base):
     name, slug, fin, fout = 's10', 'COMPREHENSION SOLD SEPARATELY', 0.5, 0.5
     rect = (-1400, -900, 1400, 800)
 
@@ -202,7 +202,7 @@ class S10(Desk):
         s.key(c7, 0, -10, 0.82)
         s.key(s.dur, 0, -6, 0.85)
 
-    def ppl_at(s, t):
+    def gauge_at(s, t):
         n = int(cl((t - s.c8 - 0.5) / 0.3 + 1, 0, 6))
         return ('%.2f' % (0.76 - 0.01 * n), n >= 6)
 
@@ -229,6 +229,8 @@ BL = (0.5, 430.0, 0.5, 0.0, (0.17, 0.15, 0.10), 0.16)
 
 
 class S12(Late):
+    """The first cut of the predictions: six dominoes in 55 seconds. Superseded by the chain scenes in scenes_c.py
+    and left out of film.py's scene list. Kept as the short version."""
     name, slug, fin = 's12', 'SIX DOMINO CHAINS', 0.5
     rect, tod, lamp_r = (-500, -700, 10300, 600), 0.72, (1400, 900)
     SP, H, Y0 = 1580, 8.3, -95
@@ -567,10 +569,8 @@ class S16(Late):
         if t < s.dur - 0.8:
             Scene.hud(s, fr, t)
 
-    def ppl_at(s, t):
+    def gauge_at(s, t):
         return ('0.68', True) if t >= s.t_off + 5.6 else ('0.69', True) if t >= s.t_off + 4.6 else ('0.70', True)
 
 
 SCENES_B = [S09, S10, S12, S12b, S13, S14, S15, S16]
-for _c in SCENES_B[4:6]:
-    pass

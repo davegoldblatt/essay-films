@@ -1,7 +1,18 @@
-"""Desk scene base: master wood, movers, writing tools, stamps, camera keys, day light."""
+"""The desk: one ready-made world for an essay film. A wooden desk seen from above, lit by a lamp and a window.
+
+Subclass Desk, write build(), and use:
+    cap / capx / hold      the timeline: captions and silent beats (from engine.Scene)
+    mv                     slide or drop a sprite onto the desk; it is baked into the desk when it lands
+    still                  hold a sprite in place without baking it
+    write                  handwriting, revealed stroke by stroke under a pencil, pen, marker or crayon
+    stroke                 a drawn line, circle or arrow (engine.Stroke)
+    stamp                  a rubber stamp, with the thump
+    key                    camera keyframes: (time, centre x, centre y, zoom)
+    tod, lamp_gain, blinds the light: time of day from 0 (night, lamp) to 1 (morning, lamp off)
+Each of these logs its own sound event, so the foley follows the picture without extra work."""
 import os, bisect
-from engine import *
-import props as P
+from .engine import *
+from . import props as P
 
 os.makedirs(ROOT + '/work', exist_ok=True)
 MPATH = ROOT + '/work/master_wood2.npy'
@@ -17,7 +28,9 @@ def master():
             pl = Plate(-2800, -1600, 2800, 1600, 1.0)
             wood(pl, 7)
             _master = pl.img
-            np.save(MPATH, _master)
+            tmp = MPATH + '.%d.tmp.npy' % os.getpid()      # write then rename: two render workers may get here at once
+            np.save(tmp, _master)
+            os.replace(tmp, MPATH)
     return _master
 
 

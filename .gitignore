@@ -1,9 +1,9 @@
-out/
-stills/
+# renders, event logs, audio buses and masters: rebuilt from the code
+films/*/out/
+films/*/stills/
+# caches and scratch
 work/
-music/
-aeon_film_source/
-fonts/node_modules/
-fonts/package*.json
 __pycache__/
 *.pyc
+fonts/node_modules/
+fonts/package*.json

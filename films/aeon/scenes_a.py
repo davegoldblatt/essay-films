@@ -1,5 +1,5 @@
 """Act one: the night it happened. S01 to S07."""
-from lib import *
+from base import *
 
 CRAY, CRAY2, CRAYR, PENC = (224, 84, 28), (58, 72, 176), (214, 36, 40), (62, 62, 70)
 GRN = (40, 214, 136)
@@ -71,7 +71,7 @@ class Open:
             ht.draw(pl.img, pl.M, x, y, 1.0, r + rr)
 
 
-class S01(Desk):
+class S01(Base):
     name, slug, fin = 's01', 'OCTOBER 6, 2026', 0.0
 
     def build(s):
@@ -100,7 +100,7 @@ class S01(Desk):
         return 0.0 if t < 0.9 else 1.0 if t < 0.98 else 0.25 if t < 1.05 else 1.0
 
 
-class S02(Desk):
+class S02(Base):
     name, slug, fin = 's02', 'EARLIER THAT DAY', 0.0
     rect, lamp_r = (-1650, -950, 1650, 950), (1500, 1000)
 
@@ -152,7 +152,7 @@ class S02(Desk):
             place(fr, IDENT, hud_sprite('372 OPEN-PROBLEM FAMILIES', 'mono', 24, (200, 196, 186)), W / 2 - 226, 96, op=op, shoff=(0, 2))
 
 
-class S03(Desk):
+class S03(Base):
     name, slug, fin = 's03', 'THE PROOF', 0.35
     rect = (-1300, -800, 1300, 800)
 
@@ -211,7 +211,7 @@ class S03(Desk):
         s.key(s.dur, -120, 70, 0.79)
 
 
-class S04(Desk):
+class S04(Base):
     name, slug, fin = 's04', 'NOVEMBER 20, 2026', 0.5
 
     def build(s):
@@ -259,7 +259,7 @@ def _s04_light(s, t):
 S04.light = _s04_light
 
 
-class S05(Desk):
+class S05(Base):
     name, slug, fin = 's05', '17,000,000 LINES', 0.0
     rect, lamp_r = (-1100, -800, 2500, 800), (1500, 1000)
 
@@ -386,7 +386,7 @@ def maze_path(opened, a, b):
     return out[::-1]
 
 
-class S06(Desk):
+class S06(Base):
     name, slug, fin = 's06', 'TASTE', 0.5
     lamp_r = (1000, 640)
 
@@ -476,7 +476,7 @@ class S06(Desk):
         return 0.82
 
 
-class S07(Desk):
+class S07(Base):
     name, slug, fin, fout = 's07', 'THE BOTTLENECK', 0.5, 0.5
     rect = (-1750, -800, 1300, 800)
 

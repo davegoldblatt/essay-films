@@ -2,7 +2,7 @@
 import math
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFilter
-from engine import *
+from .engine import *
 
 INK = (34, 34, 40)
 PAPER = (231, 226, 212)

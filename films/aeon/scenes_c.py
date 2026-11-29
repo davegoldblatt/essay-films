@@ -1,6 +1,6 @@
 """The predictions act: six domino chains. Each chain is a hero call with a worked vignette, then one mid-size
 domino per further prediction with an evidence card and 'then' slips. Text lives in chains_data.py."""
-from lib import *
+from base import *
 from scenes_a import PENC, GRN, acc
 from scenes_b import Late, BL
 from chains_data import CHAINS
@@ -406,29 +406,9 @@ def v_short(s, ox, oy, c):
     s.write(c[7] + 2.3, 0.5, HandText('-50%', 'marker', 64, P.RED), cx + 20, cy - 110, -5, tool='marker')
 
 
-JOIN = ('and', 'or', 'that', 'to', 'because', 'while', 'without', 'before', 'so', 'when', 'for', 'with', 'from', 'by', 'against', 'across')
-
-
-def pieces(t):
-    """split a caption that would run to three lines at the clause boundary nearest its middle"""
-    if cap_sprite(t).nlines <= 2:
-        return [t]
-    words, pos, best = t.split(' '), 0, None
-    for i, w in enumerate(words[:-1]):
-        pos += len(w) + 1
-        sc = abs(pos - len(t) / 2) - (40 if w[-1] in ',;:.' else 0) - (15 if words[i + 1] in JOIN else 0)
-        if 0.25 * len(t) < pos < 0.75 * len(t) and (best is None or sc < best[0]):
-            best = (sc, i)
-    i = best[1]
-    return pieces(' '.join(words[:i + 1])) + pieces(' '.join(words[i + 1:]))
-
-
 def capx(s, key, t):
-    ps = pieces(t)
-    t0 = s.cap(key, ps[0])
-    for k, p in enumerate(ps[1:]):
-        s.cap('%s_%d' % (key, k), p)
-    return t0
+    """captions too long for two lines are split by the engine (Scene.capx)"""
+    return s.capx(key, t)
 
 
 VIG = dict(agade=v_agade, pnp=v_pnp, ffi=v_ffi, lk99=v_lk99, cuda=v_cuda, short=v_short)

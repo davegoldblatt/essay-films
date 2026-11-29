@@ -1,4 +1,5 @@
-"""Tiny 2D film engine: world-space sprites, a camera, baked plates, light, captions.
+"""Tiny 2D film engine: world-space sprites, a camera, baked plates, light, captions, a HUD, an encoder pipe.
+Nothing in here knows about any particular film.
 Frames are uint8 RGB at output size. Sprites are premultiplied RGBA uint8."""
 import math, os, subprocess, zlib
 import numpy as np, cv2
@@ -613,12 +614,30 @@ def read_time(txt):
     return max(2.2, 0.65 + n / 3.2)
 
 
+JOIN = ('and', 'or', 'that', 'to', 'because', 'while', 'without', 'before', 'so', 'when', 'for', 'with', 'from', 'by', 'against', 'across')
+
+
+def split_caption(t):
+    """split a caption that would run to three lines at the clause boundary nearest its middle"""
+    if cap_sprite(t).nlines <= 2:
+        return [t]
+    words, pos, best = t.split(' '), 0, None
+    for i, w in enumerate(words[:-1]):
+        pos += len(w) + 1
+        sc = abs(pos - len(t) / 2) - (40 if w[-1] in ',;:.' else 0) - (15 if words[i + 1] in JOIN else 0)
+        if 0.25 * len(t) < pos < 0.75 * len(t) and (best is None or sc < best[0]):
+            best = (sc, i)
+    i = best[1]
+    return split_caption(' '.join(words[:i + 1])) + split_caption(' '.join(words[i + 1:]))
+
+
 class Scene:
     name = 'scene'
-    slug = ''
+    slug = ''                # top-left label, small caps mono. Empty for none.
+    gauge_label = ''         # top-right readout: a small label over a big value. Empty label means no gauge.
+    gauge = ''               # the value, as text
+    gauge_on = True
     night = dict(amb=(0.30, 0.31, 0.38), vign=0.42)
-    ppl = '0.76'
-    ppl_on = True
 
     def __init__(self):
         self.caps = []       # (t0, t1, text)
@@ -652,6 +671,14 @@ class Scene:
         self._t += d
         self.dur = max(self.dur, self._t)
         return self.cue[key]
+
+    def capx(self, key, txt):
+        """cap(), but a caption too long for two lines is split into several. Returns the first one's start time."""
+        ps = split_caption(txt)
+        t0 = self.cap(key, ps[0])
+        for k, p in enumerate(ps[1:]):
+            self.cap('%s_%d' % (key, k), p)
+        return t0
 
     def hold(self, key, dur):
         self.cue[key] = self._t
@@ -721,14 +748,15 @@ class Scene:
         op = min(seg(t, 0.0, 0.5), 1.0) * 0.82
         if self.slug:
             place(fr, IDENT, hud_sprite(self.slug), 70, 56, op=op, shoff=(0, 2))
-        if self.ppl_on:
-            v = self.ppl_at(t)
-            place(fr, IDENT, hud_sprite('LOG-PERPLEXITY', 'mono', 19, (190, 186, 176), 'tr'), W - 70, 50, op=op * 0.9, shoff=(0, 2))
+        if self.gauge_label and self.gauge_on:
+            v = self.gauge_at(t)
+            place(fr, IDENT, hud_sprite(self.gauge_label, 'mono', 19, (190, 186, 176), 'tr'), W - 70, 50, op=op * 0.9, shoff=(0, 2))
             col = (116, 232, 160) if v[1] else (232, 226, 214)
             place(fr, IDENT, hud_sprite(v[0], 'mono_b', 34, col, 'tr', 1.0), W - 70, 78, op=op, shoff=(0, 2))
 
-    def ppl_at(self, t):
-        return (self.ppl, False)
+    def gauge_at(self, t):
+        """(text, highlighted) for the gauge at time t. Override to make the number move."""
+        return (self.gauge, False)
 
 
 # ---------- rendering ----------
