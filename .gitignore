@@ -1,0 +1,9 @@
+out/
+stills/
+work/
+music/
+aeon_film_source/
+fonts/node_modules/
+fonts/package*.json
+__pycache__/
+*.pyc

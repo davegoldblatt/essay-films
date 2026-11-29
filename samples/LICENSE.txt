@@ -1,0 +1,4 @@
+The .wav files in this folder are from Kenney's "Impact Sounds", "Interface Sounds" and "RPG Audio" packs (www.kenney.nl),
+released under Creative Commons Zero (CC0 1.0): free to use in personal, educational and commercial projects, no credit required.
+Fetched from the GitHub mirrors Boyquotes/kenney-impact-sounds-for-godot, Calinou/kenney-interface-sounds and
+Boyquotes/kenney-rpg-audio-for-godot, converted from OGG/WAV to 48 kHz mono WAV.
