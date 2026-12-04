@@ -1,6 +1,6 @@
 # Gotchas, tips and tricks
 
-Everything here happened on the first film (`films/aeon`) or is a habit that paid off there. When you hit a new one,
+Everything here happened on `films/aeon`, on later explainers, or across 200+ short-form cuts. When you hit a new one,
 add it. Keep each entry to what went wrong, why, and what to do.
 
 ## Picture
@@ -48,6 +48,53 @@ different place. Renders go in order, so films are fine. Do not be surprised by 
 
 **The readout top right.** Set `gauge_label` and `gauge` on the film's `Base` class. Override `gauge_at(t)` in a
 scene to make the number move or turn green. Leave `gauge_label` empty for no readout.
+
+**Orient a cold viewer before zooming in.** Showing one isolated row of a table or procedure first reads as random
+words. Show the whole sheet or screen briefly so the viewer knows what it is, then highlight or zoom into the single
+item that matters.
+
+**First cuts run twice too fast for a cold viewer.** Twice on explainers and repeatedly on shorts, a cut that passed
+every per-caption formula still lost a viewer seeing the material cold. Budget about 3 words per second across
+*everything* the viewer has to read in the shot (cards, UI labels, quotes, and captions combined), plus 1 second to
+find the text. On vertical shorts, opening titles need at least 0.28 seconds per word (2.2 seconds or more for 7 to
+8 words).
+
+**Nothing new during a camera move.** End a caption before a pan, zoom or scroll starts, and hold about 1 second
+after it settles before bringing in the next caption or highlight.
+
+**Bridge between visual registers.** Hard-cutting from a dark title card straight into a bright white document or UI
+screen feels harsh. Use a brief bridge card or clear the text and crossfade into the next register while settling
+from a 4% zoom over about a second.
+
+**Draw UI redraws at 4x and measure fallback font widths.** Drawing screen mockups at 4x resolution keeps text crisp
+through a 2x camera push, and static UI states can be cached once. Open fonts (`Inter`, `DejaVu`) run wider than OS
+defaults (`Segoe UI`, `SF Pro`), so check string widths against container boxes before rendering. Keep `drift = 0`
+on pointer lines and highlight boxes so outlines never wiggle.
+
+**Zoom in 1:1 where animated layers meet.** A flashing border crossed the letters of a status chip for 0.8 seconds
+and looked like a clean edge on a 360 px contact sheet. Whenever an animated bar, highlight or badge moves near text,
+inspect full-size crops across the transition at 6 to 8 frames per second.
+
+**Caption linger bleeds one frame across a cut.** If captions linger 0.30 seconds after their nominal end time,
+setting the end time to `cut - 0.30` and rounding to two decimals can leave the caption visible on the first frame of
+the next shot. End captions at least 0.36 seconds before a shot boundary and check the first frame after every cut.
+
+**Contact sheets miss motion faults.** Single-frame grids never show a jump-back at a cut, a beat bounce that misses
+the beat, or a frame-rate stutter. Before rendering a batch with a new transition or camera move, inspect 4 frames
+before and 4 frames after each cut, run `python tools/check_video.py cuts`, and watch a 3-piece pilot at speed.
+
+**Same-scene cuts jump backward if crops reset.** Putting a held still (with a slow push-in) right before a moving
+clip of the same scene from its initial crop makes the framing snap backward at the cut. Two consecutive shots of the
+same scene must either be continuous (hold frame 0 of the clip itself and continue the exact crop window forward) or
+make a deliberate cut at least 15% tighter or wider without rewinding clip time.
+
+**Fast snap zooms step without enough sub-frames.** A 4-frame snap zoom drawn with 5 motion-blur sub-windows looked
+like discrete steps. Averaging 12 intermediate windows along the zoom path makes the 4-frame move smooth.
+
+**Match render frame rate to source clips.** Most generated video clips run at 24 fps. Rendering them in a 30 fps
+timeline duplicates every fifth frame and produces a visible stutter that contact sheets miss. Note that `ffmpeg`'s
+`mpdecimate` filter falsely flags smooth slow-motion clips as duplicates; check true stutter by looking for near-zero
+(`< 0.15`) grayscale frame-to-frame deltas (`python tools/check_video.py motion`).
 
 ## Text
 
@@ -105,7 +152,31 @@ leave the drums stem out, crossfade the seam, and switch arrangement by section 
 and synth alone for the quieter ones).
 
 **Levels on Aeon**, set by meter: music at -10.5 dB under the opening, -8 dB under the predictions, -7.5 dB under
-the coda, then +3 dB and a limiter on the whole mix. Result: -22.3 LUFS integrated, -1.4 dBFS true peak.
+the coda, then +3 dB and a limiter on the whole mix. Result: -22.3 LUFS integrated, -1.4 dBFS true peak. Short-form
+feed videos target louder masters (-14.0 LUFS integrated, -1.0 dBTP true peak).
+
+**Speech timestamps stop before the word finishes.** Speech-to-text word end times (`faster-whisper`) routinely land
+80 to 120 ms before trailing consonants (`"las---"`). Cutting a voice shot at the model's timestamp clips the word.
+Step 20 ms RMS windows after the last word and cut at least 0.15 seconds after speech energy drops to floor
+(`python tools/check_video.py audio`). To slow a voice clip, hold a frame inside a natural silence gap between
+sentences rather than trimming near words.
+
+**Feed `faster-whisper` raw float32 samples, and mind `vad_filter`.** Container metadata quirks can crash `av` when
+`faster-whisper` opens a file path directly; decode to 16 kHz mono `float32` via `ffmpeg -nostdin` and pass the numpy
+array. On instrumental music with no vocals, `vad_filter=False` hallucinates `"Thanks for watching!"`, so check
+vocal-free beds with `vad_filter=True` (expecting empty output). Conversely, `vad_filter=True` can miss sung hooks
+inside a dense mix, so locate sung lines on the solo track or vocals stem with `vad_filter=False`.
+
+**Unmastered stems do not sum to the mastered song.** Summing Suno's non-vocal stems and peak-limiting to -1 dBTP
+produced a -20 LUFS bed because raw stems carry high transients. Verify alignment against the full mix by
+cross-correlation (`lag == 0`, not sample-by-sample subtraction), scale by least-squares gain, and apply loudness
+normalization plus a true-peak limiter (`tools/music_bed.py`). Start and end gated vocal windows inside measured
+50 ms silence gaps on the vocal stem so adjacent words never bleed in.
+
+**Quarter-second fades sound like mistakes on shorts.** Ending a 20-second video with a 0.25 to 0.4 second fade right
+after a lyric sounds abrupt and unfinished. Either generate tracks built for the target duration with a written final
+hit, or splice beat-to-beat (`beat N` to `beat N`, 10 to 15 ms crossfade) onto the song's real ending chord and let
+it decay naturally (`tools/music_bed.py`).
 
 ## Rendering and assembling
 
@@ -138,6 +209,23 @@ only the summary at the end, as `./film check` does.
 **Changing `essayfilm/`.** `./film aeon fingerprint` before, `./film aeon fingerprint --check` after. Name a few
 scenes to make it quick. The hashes are only comparable on the same machine with the same library versions.
 
+**`ffmpeg` reads `stdin` in loops.** Running `ffmpeg` inside `while read name; do ...; done < list.txt` without
+`-nostdin` or `stdin=subprocess.DEVNULL` lets `ffmpeg` swallow bytes from `list.txt` as interactive commands,
+corrupting filenames and halting mid-batch. Always pass `-nostdin` and `stdin=subprocess.DEVNULL`.
+
+**Shell chains ending in `&` background the whole chain.** `cd dir && export X=1 && python run.py &` runs the whole
+subshell in the background and leaves subsequent commands in the old directory without `X`. Put `cd` and `export` on
+their own lines before `nohup ... &`.
+
+**Generator faults multiply by batch size.** Two subtle generator bugs once forced 142 shorts through two full
+re-renders (84+ minutes each). Whenever introducing a new format, cut rule, or effect, render 3 pilot drafts first
+and have a human watch and listen before running the batch. Render memory-heavy scripts one process at a time when
+close to RAM limits; a silent OOM kill often shows up only as a truncated-frame line from `ffmpeg`.
+
+**Never lower bitrate just to fit a chat upload limit.** Dropping bitrate to squeeze under a 25 MiB transfer cap
+visibly degrades feed uploads and forces re-renders. Keep masters at full bitrate (10+ Mbps for 1080x1920 shorts)
+and either send a separate preview copy or chunk/stage the full file.
+
 ## Delivering and publishing
 
 **Big files.** In a Claude chat session a 301 MiB file went through and a 472 MiB one was refused. The 747 MB master
@@ -164,3 +252,19 @@ is one clause, last, if at all.
 **Do not put your own hedges in his voice.** A draft post called the film "rough in places". He had called it
 "really good". Caveats about the work go in the production log and in your report to him, never in copy that goes
 out under his name.
+
+**Do not explain in social post copy which frames are real vs synthetic.** Sorting frames into real and generated
+inside a post caption reads like a legal disclaimer and makes readers doubt the whole piece. Put visual provenance
+labels discreetly on the frame itself when needed and use the platform's native AI toggle rather than apologizing in
+caption prose.
+
+**Platform upload traps on vertical shorts.** Instagram's web uploader defaults 9:16 videos to a 1:1 square crop and
+chops off the title unless switched to 9:16 before the caption step. Meta's Business Suite reel composer checks both
+Facebook and Instagram by default. First-time API Reel publishers can return `published` via Graph while remaining
+hidden from logged-out viewers until app live-mode and business checks clear; always verify a new API path with an
+unauthenticated fetch. Never download a watermarked file from one platform to upload to another.
+
+**Test HTML review pages in both Chromium and WebKit.** Browser native fullscreen video captures arrow-key events
+differently across Chrome and Safari. Build review sheets with a custom fullscreen overlay (`tools/build_review_page.py`)
+and verify keyboard navigation in both engines. Give re-rendered review files a fresh filename so file-sync caches
+never serve a stale copy.

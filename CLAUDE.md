@@ -3,7 +3,9 @@
 This repo turns Dave Goldblatt's essays into films drawn entirely in Python. `essayfilm/` is the shared toolkit.
 Each film is a folder under `films/`. `films/aeon` is the first one and the worked example.
 
-Read `docs/GOTCHAS.md` before you start a film or touch the toolkit. Read `docs/MAKING_A_FILM.md` for the process.
+Read `docs/GOTCHAS.md` before you start a film, cut a short, or touch the toolkit. Read `docs/MAKING_A_FILM.md` for
+long-form 16:9 essay films, `docs/SHORT_FORM.md` for 9:16 vertical cuts and trailers, `docs/MUSIC_AND_SUNO.md` for
+beat-mapped scores and stem beds, and `docs/AI_MEDIA.md` whenever a piece mixes in generated stills or clips.
 
 ## Commands
 
@@ -16,6 +18,13 @@ Read `docs/GOTCHAS.md` before you start a film or touch the toolkit. Read `docs/
     ./film <film> render [scene ...] [--jobs N]
     ./film <film> assemble                  # foley + music + join + mux + checks -> films/<film>/out/<film>.mp4
     ./film <film> fingerprint [--check] [scene ...]
+
+    # Standalone audio, beat-mapping, and blind-agent video QA helpers:
+    python tools/measure_audio.py <wav_or_dir>
+    python tools/song_map.py --audio <wav> --bpm 104 --out <map.json>
+    python tools/music_bed.py stem-bed --stems <dir> --full <wav> --map <map.json> --out <bed.wav>
+    python tools/check_video.py cuts|motion|audio|safezone <mp4_or_png>
+    python tools/build_review_page.py <mp4 ...> --out work/REVIEW-v1.html
 
 ## Rules
 
@@ -48,6 +57,9 @@ Read `docs/GOTCHAS.md` before you start a film or touch the toolkit. Read `docs/
 ## Checking your work
 
 - `./film _template render && ./film _template assemble` exercises the whole pipeline in about a minute.
+- `python -m unittest tools/test_tools.py` runs the unit tests for beat tracking, stem beds, and video/audio QA checks.
+- On vertical or clip-based batches, render 3 pilot drafts first, run `tools/check_video.py` (`cuts`, `motion`, `audio`),
+  and have Dave watch and listen before rendering the batch.
 - `./film aeon assemble` from existing scene renders must reproduce the published master: 43,158 frames, 23:58.6,
   -22.3 LUFS, -1.4 dBFS true peak.
 - When you hit a new gotcha, add it to `docs/GOTCHAS.md` in the same change.

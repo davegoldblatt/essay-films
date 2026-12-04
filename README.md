@@ -22,7 +22,13 @@ The template is a working 23-second film whose two scenes use most of the toolki
 `films/my_essay/scenes.py`, then replace the scenes with your own. `./film` with no arguments lists every command.
 
 Before you start, read [docs/MAKING_A_FILM.md](docs/MAKING_A_FILM.md) (the process, from essay to upload) and
-[docs/GOTCHAS.md](docs/GOTCHAS.md) (what went wrong on the first film, so it does not go wrong again).
+[docs/GOTCHAS.md](docs/GOTCHAS.md) (what went wrong on earlier films and shorts, so it does not go wrong again).
+For 9:16 social cuts, music beds, and generated clips, read:
+
+- [docs/SHORT_FORM.md](docs/SHORT_FORM.md): 9:16 feed retention hooks, 1080x1920 safe zones, pacing, and cut rules
+- [docs/MUSIC_AND_SUNO.md](docs/MUSIC_AND_SUNO.md): phone-speaker composition, Suno v6, beat mapping, stem beds, and beat-matched endings
+- [docs/AI_MEDIA.md](docs/AI_MEDIA.md): restyling stills before animating, keyframe pairs, prompt traps, and clip physics QA
+
 Agents: [CLAUDE.md](CLAUDE.md) has the short version and the rules.
 
 ## What is where
@@ -40,8 +46,13 @@ Agents: [CLAUDE.md](CLAUDE.md) has the short version and the rules.
       aeon/                   the first film: scenes, the six prediction chains, the music plan, the music, the log
     samples/                CC0 sound samples (Kenney), shared by every film
     fonts/                  open-licensed fonts, shared by every film
-    tools/measure_audio.py  numbers for judging a sound without hearing it
-    docs/                   the process and the gotchas
+    tools/
+      measure_audio.py        numbers for judging foley and spectral balance without hearing it
+      song_map.py             dynamic beat, downbeat, and word-time mapper for tempo-drifting tracks
+      music_bed.py            stem beds with gated vocals and beat-matched ending splices
+      check_video.py          cut jump-backs, 30-on-24 fps stutter, speech tail cutoffs, and 9:16 safe zones
+      build_review_page.py    HTML batch triage sheet (Keep / Maybe / Cut) with Chrome + Safari fullscreen
+    docs/                   the process, short-form rules, music/Suno guide, AI clip QA, and gotchas
 
 A film's folder holds its scene code, its `music/` (in git) and its `PRODUCTION_LOG.md`. Its `out/` and `stills/`
 are rebuilt from the code and are not in git.

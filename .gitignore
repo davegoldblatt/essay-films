@@ -3,7 +3,9 @@ films/*/out/
 films/*/stills/
 # caches and scratch
 work/
+.venv/
 __pycache__/
 *.pyc
+.DS_Store
 fonts/node_modules/
 fonts/package*.json
