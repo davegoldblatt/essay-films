@@ -124,11 +124,30 @@ class Desk(Scene):
         self.live = []
         self.keys = []
         self.shakes = []
+        self.actions = []
         self.plate = desk_plate(*self.rect, self.dens)
 
     # ----- camera -----
     def key(self, t, cx, cy, z):
         self.keys.append((t, cx, cy, z))
+
+    def point(self, t_cap, cx, cy, z=None, lead=0.35, dur=0.55):
+        """Point the camera at (cx, cy) half a beat before `t_cap` so the eye arrives before the caption."""
+        prev = self.keys[-1] if self.keys else (0.0, 0.0, 0.0, 1.0)
+        t0 = max(prev[0] + 0.05, t_cap - lead)
+        if t0 > prev[0] + 0.08:
+            self.keys.append((t0, prev[1], prev[2], prev[3]))
+        self.keys.append((t0 + dur, cx, cy, prev[3] if z is None else z))
+
+    def breath(self, key, dur=1.4):
+        """A quiet aspect-to-aspect hold with no new caption, giving dense sequences room to land."""
+        return self.hold(key, dur)
+
+    def asset(self, filename):
+        """Path to an extracted essay image (`films/<film>/assets/<filename>`)."""
+        import inspect
+        mod_file = inspect.getfile(self.__class__)
+        return os.path.join(os.path.dirname(os.path.abspath(mod_file)), 'assets', filename)
 
     def camera(self, t):
         ks = self.keys
@@ -199,10 +218,18 @@ class Desk(Scene):
             place(fr, C, spr, x, y, r, s, op=seg(t, t0, t0 + fade) if fade else 1.0,
                   shoff=(7 + 30 * l, 9 + 40 * l), shop=1 - 0.45 * min(1, l))
         self.live.append(fn)
+        self.actions.append(dict(kind='mv', t0=float(t0), t1=float(t1), xy=(float(b[0]), float(b[1])), fg=bool(snd)))
         if bake:
             self.bake(t1, spr, b[0], b[1], b[2], b[3])
         if snd:
             self.snd(t1 - 0.04, snd, vol=vol)
+
+    def drop(self, spr, t0, x, y, rot=0, sc=1.0, dur=0.34, height=48, lift=1.25, shake=4, bake=True, snd='paper', vol=1.0):
+        """Gravity drop: accelerates into contact (`ei`) with optional micro-shake on impact."""
+        self.mv(spr, t0, dur, (x, y - height, rot - 4, sc * 1.18), (x, y, rot, sc),
+                bake=bake, lift=lift, ease=lambda v: ei(v, 2), snd=snd, fade=0.08, vol=vol)
+        if shake:
+            self.shakes.append((t0 + dur, shake))
 
     def still(self, spr, x, y, rot=0, sc=1, t0=-1, until=None):
         def fn(fr, C, t):
@@ -230,6 +257,7 @@ class Desk(Scene):
                 tp = st['tip']
                 self._tool(fr, C, tool, (tp[0] + (1 - o) * 60, tp[1] - (1 - o) * 40), t, ang, o * seg(t, t0 - 0.0, t0 + 0.12))
         self.live.append(fn)
+        self.actions.append(dict(kind='write', t0=float(t0), t1=float(t1), xy=(float(x), float(y)), fg=bool(snd)))
         if bake:
             self.at(t1, lambda pl: ht.draw(pl.img, pl.M, x, y, 1.0, rot))
         if snd:
@@ -251,6 +279,8 @@ class Desk(Scene):
                 tp = sk.tip(f)
                 self._tool(fr, C, tool, (tp[0] + (1 - o) * 60, tp[1] - (1 - o) * 40), t, ang, o * seg(t, t0, t0 + 0.12))
         self.live.append(fn)
+        mid = sk.tip(0.5)
+        self.actions.append(dict(kind='stroke', t0=float(t0), t1=float(t1), xy=(float(mid[0]), float(mid[1])), fg=bool(snd)))
         if bake:
             self.at(t1, lambda pl: sk.draw(pl.img, pl.M, 1.0))
         if snd:
@@ -260,6 +290,7 @@ class Desk(Scene):
         if bake:
             self.bake(t, mark, x, y, rot, sc, sh=False)
         self.shakes.append((t, shake))
+        self.actions.append(dict(kind='stamp', t0=float(t - 0.30), t1=float(t + 0.15), xy=(float(x), float(y)), fg=bool(snd)))
         if snd:
             self.snd(t, 'stamp')
         tl = stamp_tool()

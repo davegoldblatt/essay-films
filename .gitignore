@@ -1,6 +1,7 @@
 # renders, event logs, audio buses and masters: rebuilt from the code
 films/*/out/
 films/*/stills/
+shorts/*/out/
 # caches and scratch
 work/
 .venv/

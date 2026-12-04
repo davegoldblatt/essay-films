@@ -8,6 +8,7 @@ INK, RED = (62, 62, 70), (198, 44, 34)
 
 class S01(Base):
     name, slug = 's01', 'THE CLAIM'         # name is the render's file name; slug is the label top left
+    rect = (-1400, -850, 1400, 850)         # wide enough for cx=-260 at zoom 0.90 without mirroring at the left edge
     fin = 0.0                               # no fade in: this scene opens dark and the lamp clicks on
     tod = 0.0                               # time of day: 0 is night under the lamp, 1 is morning with the lamp off
 
@@ -34,9 +35,9 @@ class S01(Base):
         s.stroke(c2 + 2.6, 0.5, Stroke([p_line(*a, *b, amp=3, seed=1)], RED, 7), tool='marker')
         s.hold('end', 1.0)
 
-        # 4. The camera: (time, centre x, centre y, zoom). It eases between keys and drifts a little by itself.
+        # 4. The camera: point() leads the eye half a beat before a caption; key() sets explicit waypoints.
         s.key(0, -260, -40, 0.90)
-        s.key(c2, 120, -40, 1.0)
+        s.point(c2, 120, -40, 1.0)
         s.key(s.dur, 150, -30, 1.07)
 
     def lamp_gain(s, t):                    # the lamp is off until the switch sound
@@ -57,7 +58,7 @@ class S02(Base):
         c2 = s.cap('c2', 'A person answers by hand: a circle, an underline, a note in the margin.')
         s.stroke(c2 + 0.4, 0.9, Stroke([p_ellipse(-120, -72, 200, 30, amp=3, seed=3)], RED, 6), tool='marker')
         s.write(c2 + 1.6, 1.3, HandText('says who?', 'hand_b', 60, RED), -356, -22, -5, tool='marker')
-        s.hold('end', 1.2)
+        s.breath('end', 1.2)
         s.key(0, 40, -40, 1.25)
         s.key(s.dur, 80, -60, 1.36)
 

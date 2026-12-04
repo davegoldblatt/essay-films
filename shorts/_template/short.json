@@ -1,0 +1,51 @@
+{
+  "name": "_template",
+  "series": "Quick Hits",
+  "author": "Dave Goldblatt",
+  "url": "davesquickhits.substack.com",
+  "title": "Why circle a stamped proof in red?",
+  "chips": ["Quick Hits", "No. 01"],
+  "title_seconds": 2.5,
+  "caption_mode": "words",
+  "captions": [
+    {"from": 2.7, "to": 5.0, "text": "A machine check tells you the claim is true."},
+    {"from": 5.4, "to": 7.9, "text": "A margin note tells you why it holds."},
+    {"from": 8.4, "to": 11.4, "text": "Zoom into the one step where human judgment lives."}
+  ],
+  "shots": [
+    {
+      "src": "scene:_template:s01:2.6",
+      "seconds": 2.7,
+      "box": [[960, 540, 1080], [960, 540, 1020]]
+    },
+    {
+      "src": "scene:_template:s02:1.2",
+      "seconds": 2.7,
+      "box": [[960, 540, 1080], [920, 520, 1000]],
+      "snap": [920, 500, 680],
+      "snap_at": 0.6,
+      "label": "The stamp"
+    },
+    {
+      "src": "spotlight:",
+      "seconds": 6.4,
+      "focus_row": 1,
+      "rows": [
+        {"title": "Machine output", "detail": "Arrives complete, printed, and stamped."},
+        {"title": "Human comprehension", "detail": "Drawn stroke by stroke until the mechanism clicks."},
+        {"title": "What changes next", "detail": "Institutions optimize for whichever step stays scarce."}
+      ]
+    },
+    {
+      "src": "card:",
+      "seconds": 4.2,
+      "kicker": "Quick Hits",
+      "heading": "Dave Goldblatt",
+      "lines": [
+        "Verification tells you that it holds.",
+        "Understanding tells you what breaks next."
+      ],
+      "footer": "davesquickhits.substack.com"
+    }
+  ]
+}

@@ -12,8 +12,12 @@ generated stills or clips.
 
     ./film                                  # lists every command
     ./film list
-    ./film new <name> "Title"               # copies films/_template
+    ./film new <name> "Title"               # copies films/_template (with PRODUCTION_LOG.md)
+    ./film <film> ingest <url_or_file>      # extracts embedded graphs, memes, and figures -> films/<film>/assets/
+    ./film new-short <name> "Question?"     # copies shorts/_template (9:16 vertical short)
+    ./film short <spec.json> [--stills|--audit]  # audits and renders a 9:16 vertical short (-14 LUFS)
     ./film <film> dur                       # scene lengths; flags captions that wrap to three lines
+    ./film <film> audit                     # static craft, plate-margin, eye-trace, pacing, and log checks
     ./film <film> sheet <scene> [n] [t0 t1] # contact sheet -> films/<film>/stills/
     ./film <film> still <scene> <t> ...     # full-size frames
     ./film <film> render [scene ...] [--jobs N]
@@ -47,11 +51,12 @@ generated stills or clips.
 
 ## Layout
 
-    essayfilm/   engine.py (drawing), desk.py (the desk world), props.py, foley.py, mix.py, project.py, cli.py
+    essayfilm/   engine.py (drawing), desk.py (the desk world), props.py, foley.py, mix.py, craft.py, shorts.py, cli.py
     films/<film>/film.py        title, scene order, music plan
     films/<film>/base.py        what every scene of the film shares
     films/<film>/music/         tracks and stems, 48 kHz 16-bit WAV, in git
     films/<film>/out/, stills/  rebuilt from code, not in git
+    shorts/<name>/short.json    9:16 vertical short spec (scenes, stills, clips, spotlight cards, beat maps)
     samples/, fonts/            shared, open-licensed
     work/                       scratch and caches, not in git
 

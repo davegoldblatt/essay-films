@@ -21,7 +21,9 @@ Read [CRAFT.md](CRAFT.md) first, then read the essay twice. Then read around it:
 essays it argues with or touches on. Log what you read and what you took from each.
 
 Sketch 4 to 6 distinct structural directions (from canonical to strange), pick the strongest base, and fold in the
-best single invention from the others. Then list the essay's own nouns. The Aeon essay talks about papers "dumped onto the table", "pen and paper",
+best single invention from the others. Run `./film <name> ingest <essay_url_or_file>` to pull every embedded graph,
+meme, and screenshot into `films/<name>/assets/` so real visual receipts are staged (`P.figure_sheet`, `P.meme_card`)
+or measured directly rather than guessed from memory. Then list the essay's own nouns. The Aeon essay talks about papers "dumped onto the table", "pen and paper",
 "domino chains" and hand planes, so the film happens on a desk. One physical conceit carries the whole film:
 
 - Machine output arrives printed, complete, and gets a green stamp.

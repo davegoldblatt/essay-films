@@ -134,5 +134,122 @@ class CheckVideoTests(unittest.TestCase):
         self.assertFalse(res[1]["ends_in_speech"])  # cut at 1.60s has >150ms silence
 
 
+class CraftAndShortsMechanicsTests(unittest.TestCase):
+    def test_craft_audit_catches_plate_mirror_dash_and_robotic_sync(self) -> None:
+        from essayfilm import craft
+        from essayfilm.desk import Desk, P, from_pil
+
+        class BadScene(Desk):
+            name = "bad"
+            rect = (-600, -400, 600, 400)  # too narrow for zoom 0.90 on 1920x1080!
+
+            def build(self) -> None:
+                im, _ = P.sheet(200, 200, 1.0, seed=1)
+                sp = from_pil(im, 1.0)
+                c1 = self.cap("c1", "This is not mere noise, but a test — with an em dash.", lead=1.0)
+                # Robotic triple-sync at exact `c1`
+                self.mv(sp, c1, 0.5, (200, 100, 0), (0, 0, 0), snd="paper")
+                self.key(0.0, 0, 0, 0.90)
+                self.key(c1, 80, 0, 1.00)
+
+        errs, warns = craft.audit_scene(BadScene())
+        self.assertTrue(any("outside plate.rect" in e for e in errs), errs)
+        self.assertTrue(any("em/en dash" in w for w in warns), warns)
+        self.assertTrue(any("not X, but Y" in w for w in warns), warns)
+        self.assertTrue(any("same frame" in w for w in warns), warns)
+
+    def test_shorts_audit_blocks_same_scene_jump_back_and_allows_clean_cut(self) -> None:
+        from PIL import Image
+        from essayfilm import shorts
+
+        with tempfile.TemporaryDirectory() as tmp:
+            img_p = os.path.join(tmp, "frame.png")
+            Image.new("RGB", (1920, 1080), (40, 50, 60)).save(img_p)
+
+            bad_spec = {
+                "name": "bad_short",
+                "title": "Why does the crop snap backward?",
+                "shots": [
+                    {"src": "image:frame.png", "seconds": 2.4, "box": [[960, 540, 1000], [960, 540, 920]]},
+                    # Resets back to height 1000 (+8.7%, neither continuous nor >=15% cut!)
+                    {"src": "image:frame.png", "seconds": 2.4, "box": [[960, 540, 1000], [960, 540, 940]]},
+                    {"src": "card:", "seconds": 4.0, "lines": ["Line one.", "Line two."]},
+                ],
+            }
+            rep_bad = shorts.audit_short(bad_spec, tmp)
+            self.assertTrue(any("same-scene jump-back" in e for e in rep_bad["errors"]), rep_bad["errors"])
+
+            good_spec = {
+                "name": "good_short",
+                "title": "Why does a decisive cut in feel intentional?",
+                "shots": [
+                    {"src": "image:frame.png", "seconds": 2.4, "box": [[960, 540, 1000], [960, 540, 920]]},
+                    # >= 15% tighter zoom cut (720 / 920 = 0.78 <= 0.85)
+                    {"src": "image:frame.png", "seconds": 2.4, "box": [[960, 540, 720], [960, 540, 690]]},
+                    {"src": "card:", "seconds": 4.0, "lines": ["Line one.", "Line two."]},
+                ],
+            }
+            rep_good = shorts.audit_short(good_spec, tmp)
+            self.assertEqual(rep_good["errors"], [])
+
+    def test_essay_images_ingest_props_uv_and_short_card_fit(self) -> None:
+        from PIL import Image, ImageDraw
+        from essayfilm import craft, props, shorts
+        from tools import ingest_essay
+
+        with tempfile.TemporaryDirectory() as tmp:
+            # Create a synthetic 16:9 chart PNG (white ground, black axes) and an HTML post referencing it via Substack CDN
+            chart_src = os.path.join(tmp, "raw_chart.png")
+            im = Image.new("RGB", (800, 450), (252, 252, 250))
+            d = ImageDraw.Draw(im)
+            d.line([(60, 390), (740, 390)], fill=(20, 20, 20), width=4)
+            d.line([(60, 60), (60, 390)], fill=(20, 20, 20), width=4)
+            d.line([(60, 350), (400, 240), (720, 90)], fill=(200, 40, 30), width=6)
+            im.save(chart_src)
+
+            html_p = os.path.join(tmp, "post.html")
+            with open(html_p, "w") as f:
+                f.write(f'<figure><img src="{chart_src}" alt="Figure 1: growth rate"><figcaption>Quarterly rate</figcaption></figure>')
+
+            assets_dir = os.path.join(tmp, "film_dir", "assets")
+            manifest = ingest_essay.ingest(html_p, assets_dir)
+            self.assertEqual(len(manifest), 1)
+            self.assertEqual(manifest[0]["role"], "graph")
+            self.assertEqual(manifest[0]["caption"], "Quarterly rate")
+
+            # Check Substack CDN URL unwrapping
+            wrapped = "https://substackcdn.com/image/fetch/w_1456,c_limit,f_auto/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fabc.png"
+            self.assertEqual(ingest_essay.unwrap_substack_url(wrapped), "https://substack-post-media.s3.amazonaws.com/public/images/abc.png")
+
+            # Unused asset audit warns until referenced
+            warns = craft.audit_essay_assets(os.path.join(tmp, "film_dir"))
+            self.assertEqual(len(warns), 1)
+            with open(os.path.join(tmp, "film_dir", "PRODUCTION_LOG.md"), "w") as f:
+                f.write("Staged fig_01.png in S02.")
+            self.assertEqual(craft.audit_essay_assets(os.path.join(tmp, "film_dir")), [])
+
+            # Desk figure_sheet & meme_card mount cleanly and expose normalized uv(u, v) mapper
+            fig_path = os.path.join(assets_dir, "fig_01.png")
+            fig = props.figure_sheet(fig_path, caption="Quarterly rate", tag="FIG. 1", w=800, s=1.2)
+            x0, y0 = fig.uv(0.0, 0.0)
+            x1, y1 = fig.uv(1.0, 1.0)
+            self.assertAlmostEqual(x1 - x0, fig.img_size[0], places=2)
+            self.assertAlmostEqual(y1 - y0, fig.img_size[1], places=2)
+            meme = props.meme_card(fig_path, caption="@handle", w=600, s=1.2)
+            self.assertGreater(meme.w, 590)
+
+            # 9:16 short warns on uncropped landscape graph without fit="card", and renders cleanly with fit="card"
+            warn_spec = {
+                "name": "w",
+                "title": "Why did the curve spike?",
+                "shots": [{"src": "image:assets/fig_01.png", "seconds": 2.5}, {"src": "card:", "seconds": 4.0}],
+            }
+            rep_w = shorts.audit_short(warn_spec, os.path.join(tmp, "film_dir"))
+            self.assertTrue(any("blind 9:16 center-crop" in w for w in rep_w["warnings"]))
+
+            fit_frame = shorts.render_shot_window(np.asarray(im), {"dur": 2.5, "fit": "card"}, 1.0, 30)
+            self.assertEqual(fit_frame.shape, (1920, 1080, 3))
+
+
 if __name__ == "__main__":
     unittest.main()

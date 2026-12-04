@@ -13,10 +13,17 @@ Each film is a folder. The toolkit is shared.
 ## Start the next one
 
     pip install -r requirements.txt          # plus ffmpeg on PATH
-    ./film new my_essay "The Essay's Title"  # copies films/_template
+    ./film new my_essay "The Essay's Title"  # copies films/_template (with PRODUCTION_LOG.md)
+    ./film my_essay ingest <url_or_file>     # extracts essay graphs, memes, and screenshots -> assets/
+    ./film my_essay audit                    # static craft, plate-margin, eye-trace, asset, and pacing checks
     ./film my_essay sheet s01                # contact sheet of scene s01 -> films/my_essay/stills/
     ./film my_essay render --jobs 2          # one mp4 per scene -> films/my_essay/out/
     ./film my_essay assemble                 # foley, music, join, mux, checks -> films/my_essay/out/my_essay.mp4
+
+    # Or build a 9:16 vertical Quick Hits short:
+    ./film new-short my_short "Why does a stamped proof still need a red marker?"
+    ./film short shorts/my_short/short.json --stills
+    ./film short shorts/my_short/short.json  # -> shorts/my_short/out/my_short.mp4 (-14 LUFS)
 
 The template is a working 23-second film whose two scenes use most of the toolkit. Render it, read
 `films/my_essay/scenes.py`, then replace the scenes with your own. `./film` with no arguments lists every command.
@@ -41,14 +48,19 @@ Agents: [CLAUDE.md](CLAUDE.md) has the short version and the rules.
       props.py                things to put on the desk: sheets, pads, cards, tickets, phones, dominoes, tools
       foley.py                sound effects from the event log (recorded samples plus a little synthesis)
       mix.py                  music under the foley, and the final mix
+      craft.py                static craft, plate-margin, eye-trace, pacing, and PRODUCTION_LOG checks
+      shorts.py               9:16 vertical short renderer (safe zones, spotlight cards, snap blur, cut guards)
       project.py, cli.py      finding a film, and the ./film commands
     films/
       _template/              what `./film new` copies
       aeon/                   the first film: scenes, the six prediction chains, the music plan, the music, the log
+    shorts/
+      _template/              what `./film new-short` copies (working 9:16 Quick Hits short spec)
     samples/                CC0 sound samples (Kenney), shared by every film
     fonts/                  open-licensed fonts, shared by every film
     tools/
       measure_audio.py        numbers for judging foley and spectral balance without hearing it
+      ingest_essay.py         extracts and classifies graphs, memes, and figures from Substack/HTML/MD/PDF
       song_map.py             dynamic beat, downbeat, and word-time mapper for tempo-drifting tracks
       music_bed.py            stem beds with gated vocals and beat-matched ending splices
       check_video.py          cut jump-backs, 30-on-24 fps stutter, speech tail cutoffs, and 9:16 safe zones

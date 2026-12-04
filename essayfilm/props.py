@@ -664,3 +664,86 @@ def ribbon(s=1.2):
         dd.rectangle([8 * q, 0, 14 * q, (h - 20) * q], fill=(210, 70, 70, 255))
     aa(im, deco, 2)
     return with_shadow(from_pil(im, s, w * k / 2, 0), 8, 0.5)
+
+
+# ---------- real essay figures, graphs, memes, and screenshots ----------
+
+def _fit_rgba(path, target_w_px):
+    src = Image.open(path).convert('RGBA')
+    iw, ih = src.size
+    th = max(2, int(round(target_w_px * ih / float(iw))))
+    # Flatten transparency over white so dark-mode PNG plots with transparent backgrounds stay readable on paper
+    bg = Image.new('RGBA', src.size, (255, 255, 255, 255))
+    bg.alpha_composite(src)
+    return bg.resize((int(round(target_w_px)), th), Image.Resampling.LANCZOS)
+
+
+def figure_sheet(path, caption='', tag='', w=860, s=1.5, pad=36, seed=17):
+    """Mount an essay graph, chart, or diagram (`assets/fig_XX.png`) onto a desk sheet.
+
+    Attaches `spr.uv(u, v) -> (lx, ly)` mapping normalized `[0..1, 0..1]` image coordinates into
+    local desk units relative to the sprite's centre anchor, so `loc(ox, oy, rot, *fig.uv(0.72, 0.28))`
+    targets an exact bar, spike, or label on a tilted sheet for red-marker circles or camera pushes.
+    """
+    k = float(s)
+    inner_w = w - 2 * pad
+    art = _fit_rgba(path, inner_w * k)
+    art_h = art.size[1] / k
+    top_h = 44 if tag else 0
+    cap_sp = text(caption, 'serif_i', 22, (58, 58, 66), maxw=inner_w, lead=1.18, s=s) if caption else None
+    bot_h = (cap_sp.h + 22) if cap_sp is not None else 0
+    total_h = pad + top_h + art_h + bot_h + pad
+
+    im, d = sheet(w, total_h, s, seed=seed)
+    if tag:
+        paste(im, text(tag.upper(), 'mono_b', 15, (96, 96, 106), s=s, track=1.5), pad * k, pad * k)
+        d.rectangle([pad * k, (pad + 28) * k, (w - pad) * k, (pad + 29.2) * k], fill=(150, 148, 140, 255))
+
+    ix0, iy0 = int(round(pad * k)), int(round((pad + top_h) * k))
+    im.alpha_composite(art, (ix0, iy0))
+    d.rectangle([ix0 - 1, iy0 - 1, ix0 + art.size[0], iy0 + art.size[1]], outline=(80, 80, 88, 140), width=max(1, int(round(1.4 * k))))
+
+    if cap_sp is not None:
+        paste(im, cap_sp, pad * k, (pad + top_h + art_h + 16) * k)
+
+    spr = with_shadow(from_pil(im, s), 14, 0.52)
+    x_left = pad - w / 2.0
+    y_top = (pad + top_h) - total_h / 2.0
+    spr.uv = lambda u, v: (x_left + float(u) * inner_w, y_top + float(v) * art_h)
+    spr.img_size = (inner_w, art_h)
+    return spr
+
+
+def meme_card(path, caption='', w=620, s=1.5, border=20, seed=23):
+    """Mount a meme, tweet screenshot, or reaction image at its exact uncropped aspect ratio on thick card stock.
+
+    Attaches `spr.uv(u, v) -> (lx, ly)` for normalized `[0..1, 0..1]` targeting inside the image.
+    """
+    k = float(s)
+    inner_w = w - 2 * border
+    art = _fit_rgba(path, inner_w * k)
+    art_h = art.size[1] / k
+    cap_sp = text(caption, 'mono', 16, (76, 76, 84), maxw=inner_w, lead=1.15, s=s) if caption else None
+    bot_extra = (cap_sp.h + 16) if cap_sp is not None else 0
+    total_h = border + art_h + bot_extra + border
+
+    im = paper_tex(int(round(w * k)), int(round(total_h * k)), tint=(244, 242, 236), seed=seed, grain=0.45)
+    ix0, iy0 = int(round(border * k)), int(round(border * k))
+    im.alpha_composite(art, (ix0, iy0))
+    d = ImageDraw.Draw(im, 'RGBA')
+    d.rectangle([ix0, iy0, ix0 + art.size[0] - 1, iy0 + art.size[1] - 1], outline=(0, 0, 0, 38), width=max(1, int(round(k))))
+    if cap_sp is not None:
+        paste(im, cap_sp, border * k, (border + art_h + 12) * k)
+    im = _round_mask(im.convert('RGB'), 10 * k)
+
+    spr = with_shadow(from_pil(im, s), 16, 0.55)
+    x_left = border - w / 2.0
+    y_top = border - total_h / 2.0
+    spr.uv = lambda u, v: (x_left + float(u) * inner_w, y_top + float(v) * art_h)
+    spr.img_size = (inner_w, art_h)
+    return spr
+
+
+def clipping(path, w=780, s=1.5, pad=22, seed=31):
+    """Mount a headline, Substack callout, or table screenshot as a clean paper clipping with `spr.uv(u, v)`."""
+    return figure_sheet(path, caption='', tag='', w=w, s=s, pad=pad, seed=seed)

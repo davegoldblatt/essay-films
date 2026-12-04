@@ -86,8 +86,10 @@ def analyze_motion(frames_gray: np.ndarray, fps: float) -> dict:
         lo, hi = max(0, i - win), min(len(diffs), i + win + 1)
         neighbors = np.delete(diffs[lo:hi], i - lo)
         med = float(np.median(neighbors)) if len(neighbors) else 0.0
-        # True duplicate frame inside active motion: near-zero delta while neighbors move significantly
-        if d < 0.15 and med > 0.65:
+        # True pulldown duplicate frame inside active motion: isolated near-zero delta flanked by moving frames
+        prev_d = float(diffs[i - 1]) if i > 0 else 0.0
+        next_d = float(diffs[i + 1]) if i + 1 < len(diffs) else 0.0
+        if d < 0.15 and med > 0.55 and prev_d > 0.45 and next_d > 0.45:
             duplicates.append(i + 1)
         # Sudden internal camera cut or 1-frame jump inside a clip
         if d > 8.0 and d > 6.0 * max(med, 0.4):

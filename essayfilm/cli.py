@@ -6,9 +6,13 @@ from .project import ROOT
 
 HELP = """\
 ./film list                               films in this repo
-./film new <name> [Title of the film]     start a film from films/_template
+./film new <name> [Title of the film]     start a 16:9 essay film from films/_template
+./film new-short <name> [Question hook?]  start a 9:16 vertical short from shorts/_template
+./film short <spec.json> [--stills|--audit]   render (or check) a 9:16 vertical short -> out/<name>.mp4
 
+./film <film> ingest <url_or_file>        extract embedded graphs, memes, and figures into films/<film>/assets/
 ./film <film> dur                         scene lengths and caption counts; warns about captions that run to 3 lines
+./film <film> audit                       static craft, plate-margin, eye-trace, asset, and PRODUCTION_LOG checks
 ./film <film> sheet <scene> [n] [t0 t1]   contact sheet of n frames into the film's stills/   (review these first)
 ./film <film> still <scene> <t> [t ...]   full-size frames at the given seconds into stills/
 ./film <film> bench <scene>               milliseconds per frame
@@ -294,15 +298,69 @@ def cmd_new(args):
     if os.path.exists(dst):
         raise SystemExit('films/%s already exists.' % name)
     shutil.copytree(os.path.join(project.FILMS, '_template'), dst, ignore=shutil.ignore_patterns('out', 'stills', '__pycache__'))
-    for fn in ('film.py', 'README.md'):
+    for fn in ('film.py', 'README.md', 'PRODUCTION_LOG.md'):
         p = os.path.join(dst, fn)
-        s = open(p).read().replace('Untitled Essay Film', title).replace('_template', name)
-        open(p, 'w').write(s)
+        if os.path.exists(p):
+            s = open(p).read().replace('Untitled Essay Film', title).replace('_template', name)
+            open(p, 'w').write(s)
     os.makedirs(os.path.join(dst, 'music'), exist_ok=True)
-    print('films/%s is ready. Next:\n  ./film %s sheet s01\n  ./film %s render\n  ./film %s assemble' % (name, name, name, name))
+    print('films/%s is ready. Next:\n  1. Fill out films/%s/PRODUCTION_LOG.md (topic reading + 4-6 directions)\n  2. ./film %s audit\n  3. ./film %s sheet s01\n  4. ./film %s render && ./film %s assemble' % (name, name, name, name, name, name))
 
 
-COMMANDS = dict(dur=cmd_dur, sheet=cmd_sheet, still=cmd_still, bench=cmd_bench, events=cmd_events, render=cmd_render,
+def cmd_audit(film, args):
+    from . import craft
+    rep = craft.audit_film(film)
+    for w in rep['warnings']:
+        print('  warn: ', w)
+    for e in rep['errors']:
+        print('  ERROR:', e)
+    print('%s: %d error(s), %d craft warning(s)' % (film.name, len(rep['errors']), len(rep['warnings'])))
+    if rep['errors']:
+        raise SystemExit(1)
+
+
+def cmd_new_short(args):
+    if not args or not re.fullmatch(r'[a-z][a-z0-9_-]*', args[0]):
+        raise SystemExit('./film new-short <name> [Hook question?]')
+    name = args[0]
+    hook = ' '.join(args[1:]) or 'What happens when verification outruns understanding?'
+    shorts_root = os.path.join(ROOT, 'shorts')
+    dst = os.path.join(shorts_root, name)
+    if os.path.exists(dst):
+        raise SystemExit('shorts/%s already exists.' % name)
+    shutil.copytree(os.path.join(shorts_root, '_template'), dst, ignore=shutil.ignore_patterns('out', '__pycache__'))
+    for fn in ('short.json', 'README.md'):
+        p = os.path.join(dst, fn)
+        if os.path.exists(p):
+            s = open(p).read().replace('_template', name).replace('Why circle a stamped proof in red?', hook)
+            open(p, 'w').write(s)
+    print('shorts/%s is ready. Next:\n  ./film short shorts/%s/short.json --audit\n  ./film short shorts/%s/short.json --stills\n  ./film short shorts/%s/short.json' % (name, name, name, name))
+
+
+def cmd_short(args):
+    from . import shorts
+    if not args:
+        raise SystemExit('./film short <spec.json> [--stills | --audit]')
+    spec_path = [a for a in args if not a.startswith('--')][0]
+    rc = shorts.render_short(spec_path, stills_only=('--stills' in args), audit_only=('--audit' in args))
+    if rc != 0:
+        raise SystemExit(rc)
+
+
+def cmd_ingest(film, args):
+    if not args:
+        raise SystemExit('./film %s ingest <essay_url_or_html_or_md_or_pdf>' % film.name)
+    from tools import ingest_essay
+    assets_dir = os.path.join(film.dir, 'assets')
+    manifest = ingest_essay.ingest(args[0], assets_dir)
+    print('Extracted %d image(s) -> %s/manifest.json' % (len(manifest), os.path.relpath(assets_dir, ROOT)))
+    for m in manifest:
+        prop_fn = 'P.figure_sheet' if m['role'] == 'graph' else 'P.meme_card'
+        print("  %s (%dx%d, %s): %s(s.asset('%s'))  |  short: \"fit\": \"card\"" %
+              (m['id'], m['width'], m['height'], m['role'], prop_fn, m['file']))
+
+
+COMMANDS = dict(ingest=cmd_ingest, dur=cmd_dur, audit=cmd_audit, sheet=cmd_sheet, still=cmd_still, bench=cmd_bench, events=cmd_events, render=cmd_render,
                 foley=cmd_foley, mix=cmd_mix, assemble=cmd_assemble, check=cmd_check, fingerprint=cmd_fingerprint)
 NEEDS_SCENE = ('sheet', 'still', 'bench')
 
@@ -316,6 +374,10 @@ def main(argv=None):
         return cmd_list()
     if a[0] == 'new':
         return cmd_new(a[1:])
+    if a[0] == 'new-short':
+        return cmd_new_short(a[1:])
+    if a[0] == 'short':
+        return cmd_short(a[1:])
     if len(a) < 2 or a[1] not in COMMANDS:
         raise SystemExit(HELP + '\nUnknown command: %s' % ' '.join(a))
     if a[1] in NEEDS_SCENE and len(a) < 3:

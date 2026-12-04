@@ -93,6 +93,21 @@ designers who solved those exact problems, translated directly into how scenes a
   4. **Direct labeling:** Place labels right beside the curve, domino, or step they identify. Never force the viewer's
      eye to jump between a graphic and a separate corner legend.
 
+- **Graphs, memes, and screenshots from the essay (`./film <film> ingest`):**
+  1. **Pull every embedded image first.** Run `./film <film> ingest <url_or_file>` so every chart, meme, tweet, and
+     screenshot lands in `films/<film>/assets/` with a `manifest.json`. `./film <film> audit` flags any extracted
+     asset that was neither staged in a scene nor explicitly logged as skipped in `PRODUCTION_LOG.md`.
+  2. **Never redraw a meme, screenshot, or archival receipt.** Redrawing a meme or tweet in clean vector fonts kills
+     both the humor and the documentary proof. Stage the actual image on card stock (`P.meme_card(s.asset('fig_02.png'))`
+     on the 16:9 desk, or `"fit": "card"` in a 9:16 short), hold `1.5 to 2.5 s` so the viewer gets the joke before
+     commenting, and never explain the punchline in prose.
+  3. **Graphs: real artifact vs live curve.** Keep the real chart image (`P.figure_sheet(s.asset('fig_01.png'), tag='FIG. 1')`
+     or `"fit": "card"` -> `snap`) whenever dense empirical points, multi-series comparisons, or published formatting
+     carry the authority; use `loc(ox, oy, rot, *fig.uv(u, v))` to circle or point at the exact `(u, v)` spike in red
+     marker. Redraw a chart in code *only* when drawing the curve stroke by stroke builds dramatic anticipation, and
+     measure coordinates from the ingested PNG rather than guessing by eye. Always show the full axes briefly before
+     zooming into one anomaly.
+
 ---
 
 ## 4. Editing, eye-trace, and the gutter

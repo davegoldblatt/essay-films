@@ -70,8 +70,11 @@ Run `python tools/check_video.py safezone frame.png` to overlay safe-zone guides
 7. **One snap zoom at most:** A rapid 4-frame zoom onto a key detail works once per short if preceded by at least
    8 wide frames for context and rendered with `12` motion-blur sub-windows (`5` windows look stepped). A second snap
    in the same short weakens the first.
-8. **Wide-to-vertical crop math:** A `9:16` window cut from a `1920x1080` (`16:9`) source is only `607 px` wide (a
-   `1.78x` upscale). Pick crop centers manually by eye so key hands, text, or props never drift half-off the edge.
+8. **Wide-to-vertical crop math & uncropped graphs/memes:** A `9:16` window cut from a `1920x1080` (`16:9`) source is
+   only `607 px` wide (a `1.78x` upscale). Pick crop centers manually by eye for live-action or desk scenes. For
+   **graphs, charts, tweets, and memes** (`image:` shots), set `"fit": "card"` so the full axes and punchline text
+   appear uncropped in the safe middle band (`y = 356..1260`); combine `"fit": "card"` with `"snap": [cx, cy, h]` to
+   show the whole chart or meme for `0.8 s` and then snap-zoom into the key anomaly.
 
 ## 4. Export settings and pre-publish QA
 
