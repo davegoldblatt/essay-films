@@ -3,6 +3,7 @@
 Empirical rules for 1080x1920 vertical cuts (Quick Hits essay teasers, standalone findings, and 15 to 25 second
 shorts) on YouTube Shorts, TikTok, Instagram Reels, Facebook Reels, and X. Every number below comes from a 200-video
 logged-out feed audit, YouTube Studio retention splits across dozens of published Shorts, and batch production logs.
+Pair these format mechanics with the visual-rhetoric, eye-trace, and sound-relay rules in [CRAFT.md](CRAFT.md).
 
 ## 1. What holds cold viewers in the feed
 

@@ -3,9 +3,10 @@
 This repo turns Dave Goldblatt's essays into films drawn entirely in Python. `essayfilm/` is the shared toolkit.
 Each film is a folder under `films/`. `films/aeon` is the first one and the worked example.
 
-Read `docs/GOTCHAS.md` before you start a film, cut a short, or touch the toolkit. Read `docs/MAKING_A_FILM.md` for
-long-form 16:9 essay films, `docs/SHORT_FORM.md` for 9:16 vertical cuts and trailers, `docs/MUSIC_AND_SUNO.md` for
-beat-mapped scores and stem beds, and `docs/AI_MEDIA.md` whenever a piece mixes in generated stills or clips.
+Read `docs/CRAFT.md` and `docs/GOTCHAS.md` before you start a film, cut a short, or touch the toolkit. Read
+`docs/MAKING_A_FILM.md` for long-form 16:9 essay films, `docs/SHORT_FORM.md` for 9:16 vertical cuts and trailers,
+`docs/MUSIC_AND_SUNO.md` for beat-mapped scores and stem beds, and `docs/AI_MEDIA.md` whenever a piece mixes in
+generated stills or clips.
 
 ## Commands
 

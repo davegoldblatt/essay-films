@@ -21,7 +21,8 @@ Each film is a folder. The toolkit is shared.
 The template is a working 23-second film whose two scenes use most of the toolkit. Render it, read
 `films/my_essay/scenes.py`, then replace the scenes with your own. `./film` with no arguments lists every command.
 
-Before you start, read [docs/MAKING_A_FILM.md](docs/MAKING_A_FILM.md) (the process, from essay to upload) and
+Before you start, read [docs/CRAFT.md](docs/CRAFT.md) (visual rhetoric, pacing, eye-trace, motion, and sound relay),
+[docs/MAKING_A_FILM.md](docs/MAKING_A_FILM.md) (the process, from essay to upload), and
 [docs/GOTCHAS.md](docs/GOTCHAS.md) (what went wrong on earlier films and shorts, so it does not go wrong again).
 For 9:16 social cuts, music beds, and generated clips, read:
 
@@ -52,7 +53,7 @@ Agents: [CLAUDE.md](CLAUDE.md) has the short version and the rules.
       music_bed.py            stem beds with gated vocals and beat-matched ending splices
       check_video.py          cut jump-backs, 30-on-24 fps stutter, speech tail cutoffs, and 9:16 safe zones
       build_review_page.py    HTML batch triage sheet (Keep / Maybe / Cut) with Chrome + Safari fullscreen
-    docs/                   the process, short-form rules, music/Suno guide, AI clip QA, and gotchas
+    docs/                   craft, process, short-form rules, music/Suno guide, AI clip QA, and gotchas
 
 A film's folder holds its scene code, its `music/` (in git) and its `PRODUCTION_LOG.md`. Its `out/` and `stills/`
 are rebuilt from the code and are not in git.

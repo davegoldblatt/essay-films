@@ -1,7 +1,8 @@
 # Making an essay film
 
 The process that produced the first film, in the order that worked. `films/aeon/PRODUCTION_LOG.md` is the record of
-one run through it. [GOTCHAS.md](GOTCHAS.md) is the list of things that went wrong.
+one run through it. Read [CRAFT.md](CRAFT.md) for visual rhetoric, pacing, motion, and sound-picture relay, and
+[GOTCHAS.md](GOTCHAS.md) for the mechanical traps that went wrong before.
 
 ## 0. Know what you are working with
 
@@ -16,10 +17,11 @@ Ten minutes, before any design:
 
 ## 1. Read before choosing a direction
 
-Read the essay twice. Then read around it: the books and essays it argues with, and a few pieces on how essay films
-work. Log what you read and what you took from each.
+Read [CRAFT.md](CRAFT.md) first, then read the essay twice. Then read around it: 5 to 8 primary books, papers, or
+essays it argues with or touches on. Log what you read and what you took from each.
 
-Then list the essay's own nouns. The Aeon essay talks about papers "dumped onto the table", "pen and paper",
+Sketch 4 to 6 distinct structural directions (from canonical to strange), pick the strongest base, and fold in the
+best single invention from the others. Then list the essay's own nouns. The Aeon essay talks about papers "dumped onto the table", "pen and paper",
 "domino chains" and hand planes, so the film happens on a desk. One physical conceit carries the whole film:
 
 - Machine output arrives printed, complete, and gets a green stamp.
