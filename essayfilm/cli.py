@@ -11,6 +11,7 @@ HELP = """\
 ./film short <spec.json> [--stills|--audit]   render (or check) a 9:16 vertical short -> out/<name>.mp4
 
 ./film <film> ingest <url_or_file>        extract embedded graphs, memes, and figures into films/<film>/assets/
+./film <film> variants [--audit|--sheets|--jobs N]   render 10 escalating-variance cuts -> out/variants/REVIEW-variants.html
 ./film <film> dur                         scene lengths and caption counts; warns about captions that run to 3 lines
 ./film <film> audit                       static craft, plate-margin, eye-trace, asset, and PRODUCTION_LOG checks
 ./film <film> sheet <scene> [n] [t0 t1]   contact sheet of n frames into the film's stills/   (review these first)
@@ -301,10 +302,15 @@ def cmd_new(args):
     for fn in ('film.py', 'README.md', 'PRODUCTION_LOG.md'):
         p = os.path.join(dst, fn)
         if os.path.exists(p):
-            s = open(p).read().replace('Untitled Essay Film', title).replace('_template', name)
+            s = open(p).read().replace("'Untitled Essay Film'", repr(title)).replace('Untitled Essay Film', title).replace('_template', name)
             open(p, 'w').write(s)
     os.makedirs(os.path.join(dst, 'music'), exist_ok=True)
-    print('films/%s is ready. Next:\n  1. Fill out films/%s/PRODUCTION_LOG.md (topic reading + 4-6 directions)\n  2. ./film %s audit\n  3. ./film %s sheet s01\n  4. ./film %s render && ./film %s assemble' % (name, name, name, name, name, name))
+    print('films/%s is ready. Next:\n'
+          '  1. Read 5-8 primary sources + run `./film %s ingest <essay_url>`\n'
+          '  2. Build V01..V10 in films/%s/variants.py (low variance -> wildcard) & log in PRODUCTION_LOG.md\n'
+          '  3. `./film %s variants --sheets` then `./film %s variants --jobs 4` -> STOP & show REVIEW-variants.html to Dave\n'
+          '  4. Synthesize Dave\'s base pick + favorite parts from V01..V10 into full scenes, then `./film %s render && ./film %s assemble`'
+          % (name, name, name, name, name, name, name))
 
 
 def cmd_audit(film, args):
@@ -360,7 +366,37 @@ def cmd_ingest(film, args):
               (m['id'], m['width'], m['height'], m['role'], prop_fn, m['file']))
 
 
-COMMANDS = dict(ingest=cmd_ingest, dur=cmd_dur, audit=cmd_audit, sheet=cmd_sheet, still=cmd_still, bench=cmd_bench, events=cmd_events, render=cmd_render,
+def cmd_variants(film, args):
+    from . import variants
+    audit_only = ('--audit' in args) or ('audit' in args)
+    sheets_only = ('--sheets' in args) or ('sheet' in args) or ('sheets' in args)
+    worker = '--worker' in args
+    jobs, names, it = 1, [], iter(args)
+    for a in it:
+        if a == '--jobs':
+            jobs = int(next(it))
+        elif a.startswith('--jobs='):
+            jobs = int(a.split('=')[1])
+        elif a not in ('--audit', 'audit', '--sheets', 'sheet', 'sheets', 'render', '--worker', 'all'):
+            names.append(a)
+    if audit_only:
+        rep = variants.audit_variants(film)
+        for w in rep['warnings']:
+            print('  warn: ', w)
+        for e in rep['errors']:
+            print('  ERROR:', e)
+        print('%s variants (%d): %d error(s), %d warning(s)' % (
+            film.name, len(rep['classes']), len(rep['errors']), len(rep['warnings'])))
+        if rep['errors']:
+            raise SystemExit(1)
+        return
+    if sheets_only:
+        variants.sheet_variants(film, names or None)
+        return
+    variants.render_variants(film, names or None, jobs=jobs, worker=worker)
+
+
+COMMANDS = dict(ingest=cmd_ingest, variants=cmd_variants, dur=cmd_dur, audit=cmd_audit, sheet=cmd_sheet, still=cmd_still, bench=cmd_bench, events=cmd_events, render=cmd_render,
                 foley=cmd_foley, mix=cmd_mix, assemble=cmd_assemble, check=cmd_check, fingerprint=cmd_fingerprint)
 NEEDS_SCENE = ('sheet', 'still', 'bench')
 

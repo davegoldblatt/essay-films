@@ -633,12 +633,9 @@ def build_audio_track(spec: dict, spec_dir: str, shots: list[dict], total_dur: f
     return mix
 
 
-def render_short(spec_path: str, stills_only: bool = False, audit_only: bool = False) -> int:
-    spec_abs = os.path.abspath(spec_path)
-    spec_dir = os.path.dirname(spec_abs)
-    spec = json.load(open(spec_abs, encoding="utf-8"))
+def _render_single_short(spec: dict, spec_dir: str, fallback_name: str, stills_only: bool = False, audit_only: bool = False) -> tuple[int, str]:
     report = audit_short(spec, spec_dir)
-    name = spec.get("name") or os.path.splitext(os.path.basename(spec_abs))[0]
+    name = spec.get("name") or fallback_name
 
     for w in report["warnings"]:
         print("  warn:", w)
@@ -646,10 +643,10 @@ def render_short(spec_path: str, stills_only: bool = False, audit_only: bool = F
         print("  ERROR:", e)
     if report["errors"]:
         print(f"{name}: stopped on {len(report['errors'])} error(s).")
-        return 1
+        return 1, ""
     if audit_only:
         print(f"{name}: audit clean ({report['total_dur']:.2f}s, {len(report['shots'])} shots).")
-        return 0
+        return 0, ""
 
     shots, total_dur, smap = compute_shot_times(spec, spec_dir)
 
@@ -737,7 +734,7 @@ def render_short(spec_path: str, stills_only: bool = False, audit_only: bool = F
     sheet.save(sheet_path, quality=85)
     print(f"sheet -> {os.path.relpath(sheet_path, ROOT)}")
     if stills_only:
-        return 0
+        return 0, ""
 
     n_frames = int(round(total_dur * fps))
     mp4_path = os.path.join(out_dir, f"{name}.mp4")
@@ -809,6 +806,69 @@ def render_short(spec_path: str, stills_only: bool = False, audit_only: bool = F
 
     os.remove(part_vid)
     os.replace(part_out, mp4_path)
-    json.dump({"name": name, "fps": fps, "duration": total_dur, "shots": shots}, open(json_path, "w"), indent=2)
+    with open(json_path, "w", encoding="utf-8") as fh:
+        json.dump({"name": name, "fps": fps, "duration": total_dur, "shots": shots}, fh, indent=2)
     print(f"video -> {os.path.relpath(mp4_path, ROOT)} ({total_dur:.2f}s @ {fps} fps)")
+    return 0, mp4_path
+
+
+def render_short(spec_path: str, stills_only: bool = False, audit_only: bool = False) -> int:
+    spec_abs = os.path.abspath(spec_path)
+    spec_dir = os.path.dirname(spec_abs)
+    with open(spec_abs, encoding="utf-8") as fh:
+        raw = json.load(fh)
+    fallback = os.path.splitext(os.path.basename(spec_abs))[0]
+
+    # Single 9:16 short spec
+    if isinstance(raw, dict) and "variants" not in raw:
+        rc, _ = _render_single_short(raw, spec_dir, fallback, stills_only=stills_only, audit_only=audit_only)
+        return rc
+
+    # 10-variant escalating-variance 9:16 tournament (`{"defaults": {...}, "variants": [...]}` or `[...]`)
+    defaults = raw.get("defaults", {}) if isinstance(raw, dict) else {}
+    title = (raw.get("title") if isinstance(raw, dict) else None) or f"{fallback} - 10 Increasing-Variance Shorts"
+    entries = raw["variants"] if isinstance(raw, dict) else raw
+    if not isinstance(entries, list) or not entries:
+        raise SystemExit(f"{spec_path}: `variants` must be a non-empty list of short specs.")
+
+    if len(entries) != 10:
+        print(f"  warn: Expected 10 escalating-variance short versions (v01..v10), found {len(entries)}.")
+    ranks = [v.get("variance") for v in entries]
+    if ranks != list(range(1, len(entries) + 1)):
+        print(f"  ERROR: short variants must carry strictly increasing variance = 1..{len(entries)} (got {ranks}).")
+        return 1
+
+    from .variants import tier_for_variance
+    from tools import build_review_page
+
+    review_items: list[dict] = []
+    for idx, entry in enumerate(entries):
+        merged = {**defaults, **entry}
+        merged.setdefault("out_dir", os.path.join("out", "variants"))
+        v_name = merged.get("name") or f"v{idx + 1:02d}"
+        merged["name"] = v_name
+        rc, mp4_path = _render_single_short(merged, spec_dir, v_name, stills_only=stills_only, audit_only=audit_only)
+        if rc != 0:
+            return rc
+        if mp4_path:
+            v_rank = int(merged.get("variance", idx + 1))
+            review_items.append({
+                "group": tier_for_variance(v_rank),
+                "label": f"{v_name.upper()} - {merged.get('title', '')[:44]}",
+                "path": mp4_path,
+                "variance": v_rank,
+                "note": str(merged.get("pitch", "") or ""),
+                "stealable": str(merged.get("stealable", "") or ""),
+                "wide": False,
+            })
+
+    if review_items and not audit_only and not stills_only:
+        out_dir = os.path.dirname(review_items[0]["path"])
+        html_path = os.path.join(out_dir, "REVIEW-variants.html")
+        with open(os.path.join(out_dir, "manifest.json"), "w") as fh:
+            json.dump(review_items, fh, indent=2)
+        with open(html_path, "w") as fh:
+            fh.write(build_review_page.build_html(review_items, title, html_path))
+        print(f"review -> {os.path.relpath(html_path, ROOT)}")
+        print("Stage 1 complete: show REVIEW-variants.html to Dave so he picks the base winner and favorite parts to steal.")
     return 0

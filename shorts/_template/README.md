@@ -12,3 +12,7 @@ captions with automatic `0.36 s` pre-cut bleed protection, and a 4.2-second clos
 
 To sync cuts to a music track instead of `seconds`, map the song first with `tools/song_map.py`, set `"song"` and
 `"song_map"` in `short.json`, and specify `"bars": 1` or `"beats": 4` on each shot.
+
+To run a 10-variant escalating-variance 9:16 tournament, pass a JSON file with `"defaults"` and `"variants"` (`v01` to
+`v10` carrying `"variance": 1..10`, `"pitch"`, and `"stealable"`) to `./film short <variants.json>`, which renders all
+10 vertical cuts and writes `out/variants/REVIEW-variants.html`.

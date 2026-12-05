@@ -250,6 +250,83 @@ class CraftAndShortsMechanicsTests(unittest.TestCase):
             fit_frame = shorts.render_shot_window(np.asarray(im), {"dur": 2.5, "fit": "card"}, 1.0, 30)
             self.assertEqual(fit_frame.shape, (1920, 1080, 3))
 
+    def test_ten_variant_tournament_audit_surfaces_and_review_html(self) -> None:
+        import json
+        from PIL import Image
+        from essayfilm import craft, desk, project, shorts, variants
+        from tools import build_review_page
+
+        # 1. Template 10-variant ladder passes with 0 errors and 0 warnings
+        tpl = project.load("_template")
+        rep = variants.audit_variants(tpl)
+        self.assertEqual(len(rep["classes"]), 10)
+        self.assertEqual(rep["errors"], [])
+        self.assertEqual(rep["warnings"], [])
+
+        # 2. Alternate world surfaces build valid plates cleanly
+        for surf in ("paper", "slate", "blueprint", "ledger"):
+            pl = desk.surface_plate(surf, -400, -300, 400, 300, 0.5)
+            self.assertEqual(pl.img.shape, (300, 400, 3))
+
+        # 3. Review HTML includes variance badge, stealable hint, Base button, and favorite-part input
+        with tempfile.TemporaryDirectory() as tmp:
+            html_out = os.path.join(tmp, "REVIEW-variants.html")
+            html_str = build_review_page.build_html(
+                [{
+                    "group": "High variance",
+                    "label": "V07 - AUDIT LEDGER",
+                    "path": os.path.join(tmp, "v07.mp4"),
+                    "variance": 7,
+                    "note": "Ruled accounting ledger",
+                    "stealable": "Ticking unread-proofs HUD counter",
+                    "wide": True,
+                }],
+                "Variant Tournament",
+                html_out,
+            )
+            self.assertIn("VAR ", html_str)
+            self.assertIn("Ticking unread-proofs HUD counter", html_str)
+            self.assertIn('data-vote="base"', html_str)
+            self.assertIn("Favorite part to steal", html_str)
+
+            # 4. Production log synthesis check flags uncompleted tournament pick
+            with open(os.path.join(tmp, "variants.py"), "w") as f:
+                f.write("def variants(): return []\n")
+            with open(os.path.join(tmp, "PRODUCTION_LOG.md"), "w") as f:
+                f.write(
+                    "# Log\n## Topic reading\n- X\n## Ten escalating-variance cuts\n- V01\n"
+                    "## Synthesis: favorite parts\n- Winning base: (stop after ./film x variants and let Dave pick)\n"
+                    "## Prop text\n- None\n"
+                )
+            log_notes = craft.audit_production_log(tmp)
+            self.assertTrue(any("awaiting Dave's variant pick" in n for n in log_notes), log_notes)
+
+            # 5. 9:16 multi-variant short tournament enforces monotonic variance = 1..N
+            img_p = os.path.join(tmp, "f.png")
+            Image.new("RGB", (1080, 1920), (30, 35, 45)).save(img_p)
+            bad_vjson = os.path.join(tmp, "bad_variants.json")
+            good_vjson = os.path.join(tmp, "good_variants.json")
+            base_def = {
+                "title": "Why test ten escalating versions first?",
+                "shots": [
+                    {"src": "image:f.png", "seconds": 2.4},
+                    {"src": "card:", "seconds": 4.0, "lines": ["Pick the winner.", "Steal the best parts."]},
+                ],
+            }
+            with open(bad_vjson, "w") as f:
+                json.dump({"defaults": base_def, "variants": [{"name": "v01", "variance": 2}, {"name": "v02", "variance": 1}]}, f)
+            self.assertEqual(shorts.render_short(bad_vjson, audit_only=True), 1)
+
+            with open(good_vjson, "w") as f:
+                json.dump({
+                    "defaults": base_def,
+                    "variants": [
+                        {"name": f"v{i:02d}", "variance": i, "pitch": f"Pitch {i}", "stealable": f"Part {i}"}
+                        for i in range(1, 11)
+                    ],
+                }, f)
+            self.assertEqual(shorts.render_short(good_vjson, audit_only=True), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

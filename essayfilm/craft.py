@@ -34,11 +34,16 @@ def audit_production_log(film_dir: str) -> list[str]:
     low = txt.lower()
     for label, keys in (
         ("topic reading", ("what i read", "topic reading", "sources read")),
-        ("rejected/variant directions", ("rejected", "structural directions", "variants")),
+        ("rejected/variant directions", ("rejected", "structural directions", "variants", "escalating-variance")),
         ("non-essay prop text", ("prop text", "not from the essay")),
     ):
         if not any(k in low for k in keys):
             notes.append(f"PRODUCTION_LOG.md has no `{label}` section.")
+    if os.path.isfile(os.path.join(film_dir, "variants.py")):
+        if not any(k in low for k in ("favorite parts", "synthesis", "stolen inventions")):
+            notes.append("PRODUCTION_LOG.md has no `favorite-parts synthesis` section (see docs/CRAFT.md §0).")
+        if "(stop after ./film" in low or "(awaiting dave" in low:
+            notes.append("PRODUCTION_LOG.md synthesis section is still awaiting Dave's variant pick and favorite-parts harvest.")
     return notes
 
 

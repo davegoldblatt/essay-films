@@ -15,22 +15,39 @@ Ten minutes, before any design:
 - Start `PRODUCTION_LOG.md` in the film's folder now. Who decided what, what was read, what was rejected and why,
   bugs, and what nobody has watched or heard.
 
-## 1. Read before choosing a direction
+## 1. Read, ingest, and run the 10-variant tournament
 
-Read [CRAFT.md](CRAFT.md) first, then read the essay twice. Then read around it: 5 to 8 primary books, papers, or
-essays it argues with or touches on. Log what you read and what you took from each.
+Read [CRAFT.md](CRAFT.md) first, then read the essay twice. Read around it: 5 to 8 primary books, papers, or essays it
+argues with or touches on. Log what you read and what you took from each in `PRODUCTION_LOG.md`.
 
-Sketch 4 to 6 distinct structural directions (from canonical to strange), pick the strongest base, and fold in the
-best single invention from the others. Run `./film <name> ingest <essay_url_or_file>` to pull every embedded graph,
-meme, and screenshot into `films/<name>/assets/` so real visual receipts are staged (`P.figure_sheet`, `P.meme_card`)
-or measured directly rather than guessed from memory. Then list the essay's own nouns. The Aeon essay talks about papers "dumped onto the table", "pen and paper",
-"domino chains" and hand planes, so the film happens on a desk. One physical conceit carries the whole film:
+Run `./film <name> ingest <essay_url_or_file>` to pull every embedded graph, meme, and screenshot into
+`films/<name>/assets/` so real visual receipts are staged (`P.figure_sheet`, `P.meme_card`) or measured directly rather
+than guessed from memory. List the essay's own concrete nouns. The Aeon essay talks about papers "dumped onto the
+table", "pen and paper", "domino chains" and hand planes, so the film happens on a desk.
 
-- Machine output arrives printed, complete, and gets a green stamp.
-- Human understanding is pencil and red marker, drawn stroke by stroke.
-- The predictions are dominoes. Standing, you see the edge. Fallen, you can read the face.
+Before building 15 or 20 full scenes, run the two-stage **10-variant tournament**:
 
-Write down the directions you rejected and why. The next film will be tempted by the same ones.
+1. **Make 10 increasingly high-variance audition cuts (`films/<name>/variants.py`).** Pick the essay's crux beat and
+   write `V01` through `V10` (~8 to 20 seconds each), climbing strictly from `variance = 1` (canonical desk) through
+   diptychs, scale pullouts, darkness sound relays, alternate surfaces (`paper`, `ledger`, `blueprint`, `slate`),
+   inverted chronology, and formal wildcards (`variance = 10`). Give every variant a `pitch` and a `stealable` one-liner.
+2. **Inspect, render, and stop for Dave:**
+   ```bash
+   ./film <name> variants --audit
+   ./film <name> variants --sheets      # inspect stills/variants/board.jpg first
+   ./film <name> variants --jobs 4      # renders v01..v10 with foley + out/variants/REVIEW-variants.html
+   ```
+   Hand `out/variants/REVIEW-variants.html` to Dave and stop. He picks the winning base variant (and marks any favorite
+   parts to keep).
+3. **Synthesize favorite parts into one coherent physical grammar.** Review all 9 runners-up, pick the 2 to 4 sharpest
+   standalone mechanics (a sound switch, a camera pullout, a HUD counter, a silent gutter hold) that strengthen Dave's
+   chosen base without mixing conflicting surfaces, log the synthesis map in `PRODUCTION_LOG.md`, and expand that
+   hybrid across the full film. In `films/aeon`, one physical conceit carries the whole film:
+   - Machine output arrives printed, complete, and gets a green stamp.
+   - Human understanding is pencil and red marker, drawn stroke by stroke.
+   - The predictions are dominoes. Standing, you see the edge. Fallen, you can read the face.
+
+Write down the directions and parts you held back and why. The next film will be tempted by the same ones.
 
 ## 2. Cut the text
 

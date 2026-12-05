@@ -13,9 +13,11 @@ Each film is a folder. The toolkit is shared.
 ## Start the next one
 
     pip install -r requirements.txt          # plus ffmpeg on PATH
-    ./film new my_essay "The Essay's Title"  # copies films/_template (with PRODUCTION_LOG.md)
+    ./film new my_essay "The Essay's Title"  # copies films/_template (with variants.py + PRODUCTION_LOG.md)
     ./film my_essay ingest <url_or_file>     # extracts essay graphs, memes, and screenshots -> assets/
-    ./film my_essay audit                    # static craft, plate-margin, eye-trace, asset, and pacing checks
+    ./film my_essay variants --sheets        # contact sheets + 10-variant board -> stills/variants/board.jpg
+    ./film my_essay variants --jobs 4        # renders 10 increasing-variance cuts -> out/variants/REVIEW-variants.html
+    ./film my_essay audit                    # static craft, plate-margin, eye-trace, asset, and synthesis checks
     ./film my_essay sheet s01                # contact sheet of scene s01 -> films/my_essay/stills/
     ./film my_essay render --jobs 2          # one mp4 per scene -> films/my_essay/out/
     ./film my_essay assemble                 # foley, music, join, mux, checks -> films/my_essay/out/my_essay.mp4
@@ -44,12 +46,13 @@ Agents: [CLAUDE.md](CLAUDE.md) has the short version and the rules.
     film                    the command
     essayfilm/              the toolkit. Nothing in here knows about any particular film.
       engine.py               sprites, camera, baked plates, light, captions, the readout, the encoder pipe
-      desk.py                 a ready-made world: a wooden desk from above with paper, pens, stamps, a lamp, a window
-      props.py                things to put on the desk: sheets, pads, cards, tickets, phones, dominoes, tools
+      desk.py                 ready-made worlds from above (wood, cotton paper, ledger, blueprint, dark slate) with lighting
+      props.py                things to put on the desk: sheets, pads, cards, figures, memes, tickets, phones, dominoes, tools
       foley.py                sound effects from the event log (recorded samples plus a little synthesis)
       mix.py                  music under the foley, and the final mix
       craft.py                static craft, plate-margin, eye-trace, pacing, and PRODUCTION_LOG checks
-      shorts.py               9:16 vertical short renderer (safe zones, spotlight cards, snap blur, cut guards)
+      variants.py             10-variant escalating-variance tournament (audit, overview board, foley-muxed review HTML)
+      shorts.py               9:16 vertical short renderer (single specs and 10-variant tournaments)
       project.py, cli.py      finding a film, and the ./film commands
     films/
       _template/              what `./film new` copies
@@ -64,7 +67,7 @@ Agents: [CLAUDE.md](CLAUDE.md) has the short version and the rules.
       song_map.py             dynamic beat, downbeat, and word-time mapper for tempo-drifting tracks
       music_bed.py            stem beds with gated vocals and beat-matched ending splices
       check_video.py          cut jump-backs, 30-on-24 fps stutter, speech tail cutoffs, and 9:16 safe zones
-      build_review_page.py    HTML batch triage sheet (Keep / Maybe / Cut) with Chrome + Safari fullscreen
+      build_review_page.py    HTML triage sheet (Base / Keep / Maybe / Cut + favorite-part notes + Chrome/Safari fullscreen)
     docs/                   craft, process, short-form rules, music/Suno guide, AI clip QA, and gotchas
 
 A film's folder holds its scene code, its `music/` (in git) and its `PRODUCTION_LOG.md`. Its `out/` and `stills/`

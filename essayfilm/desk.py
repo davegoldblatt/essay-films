@@ -53,6 +53,45 @@ def desk_plate(x0, y0, x1, y1, d=1.0):
     return pl
 
 
+def surface_plate(kind, x0, y0, x1, y1, d=1.0):
+    """Non-wood world surfaces (`paper`, `slate`, `blueprint`, `ledger`) for high-variance scenes."""
+    if kind == 'wood':
+        return desk_plate(x0, y0, x1, y1, d)
+    pl = Plate(x0, y0, x1, y1, d)
+    hh, ww = pl.img.shape[:2]
+    rng = np.random.default_rng(crc(('surface', kind)))
+    grain = (noise(ww, hh, max(4, ww // 180), max(4, hh // 180), rng) - 0.5) * 10.0
+    fine = (rng.random((hh, ww), dtype=np.float32) - 0.5) * 5.0
+    tones = {
+        'paper': (241, 237, 228),
+        'slate': (24, 26, 30),
+        'blueprint': (18, 44, 78),
+        'ledger': (236, 232, 218),
+    }
+    base = np.array(tones.get(kind, (30, 30, 32)), dtype=np.float32)
+    img = np.clip(base[None, None, :] + grain[..., None] + fine[..., None], 0, 255).astype(np.uint8)
+    if kind == 'blueprint':
+        step_minor = max(8, int(round(80 * d)))
+        step_major = step_minor * 4
+        wx0, wy0 = int(round(-x0 * d)), int(round(-y0 * d))
+        for x in range(wx0 % step_minor, ww, step_minor):
+            col = (44, 84, 132) if ((x - wx0) % step_major == 0) else (27, 59, 98)
+            img[:, x:min(ww, x + 1)] = col
+        for y in range(wy0 % step_minor, hh, step_minor):
+            col = (44, 84, 132) if ((y - wy0) % step_major == 0) else (27, 59, 98)
+            img[y:min(hh, y + 1), :] = col
+    elif kind == 'ledger':
+        step = max(10, int(round(64 * d)))
+        wy0 = int(round(-y0 * d))
+        for y in range(wy0 % step, hh, step):
+            img[y:min(hh, y + 1), :] = (196, 206, 214)
+        mx = int(round((-x0 - 520) * d))
+        if 0 <= mx < ww - 2:
+            img[:, mx:mx + 2] = (212, 142, 136)
+    pl.img[:] = img
+    return pl
+
+
 def daylight(tod, lamp=1.0, at=(0, -60), r=(1150, 800), blinds=None):
     n = np.array([[0.21, 0.22, 0.30], [0.94, 0.79, 0.59]])
     d = np.array([[0.50, 0.49, 0.56], [0.80, 0.64, 0.46]])
@@ -118,6 +157,7 @@ class Desk(Scene):
     fout = 0.0
     rect = (-1300, -800, 1300, 800)
     dens = 1.0
+    surface = 'wood'
     blinds = None
 
     def pre(self):
@@ -125,7 +165,7 @@ class Desk(Scene):
         self.keys = []
         self.shakes = []
         self.actions = []
-        self.plate = desk_plate(*self.rect, self.dens)
+        self.plate = desk_plate(*self.rect, self.dens) if self.surface == 'wood' else surface_plate(self.surface, *self.rect, self.dens)
 
     # ----- camera -----
     def key(self, t, cx, cy, z):

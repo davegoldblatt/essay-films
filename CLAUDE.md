@@ -12,10 +12,11 @@ generated stills or clips.
 
     ./film                                  # lists every command
     ./film list
-    ./film new <name> "Title"               # copies films/_template (with PRODUCTION_LOG.md)
+    ./film new <name> "Title"               # copies films/_template (with variants.py + PRODUCTION_LOG.md)
     ./film <film> ingest <url_or_file>      # extracts embedded graphs, memes, and figures -> films/<film>/assets/
+    ./film <film> variants [--audit|--sheets|--jobs N]  # renders 10 escalating-variance cuts -> REVIEW-variants.html
     ./film new-short <name> "Question?"     # copies shorts/_template (9:16 vertical short)
-    ./film short <spec.json> [--stills|--audit]  # audits and renders a 9:16 vertical short (-14 LUFS)
+    ./film short <spec_or_variants.json> [--stills|--audit]  # renders 1 short or a 10-variant 9:16 tournament
     ./film <film> dur                       # scene lengths; flags captions that wrap to three lines
     ./film <film> audit                     # static craft, plate-margin, eye-trace, pacing, and log checks
     ./film <film> sheet <scene> [n] [t0 t1] # contact sheet -> films/<film>/stills/
@@ -42,17 +43,24 @@ generated stills or clips.
 4. **The words on screen are Dave's.** Captions are his sentences, trimmed. His writing rules apply to captions and
    to anything written in his voice: no em dashes, no "not X but Y" setups, no stacked abstract nouns, varied
    sentence length. Log every word on screen that is not from the essay.
-5. **Keep the production log.** `films/<film>/PRODUCTION_LOG.md`: who decided what, what was read, what was
-   rejected and why, bugs, and what nobody has watched or heard.
-6. **Never re-encode picture to change sound.** One mp4 per scene, joined with `-c copy`.
-7. **Long jobs run in the background.** `nohup ./film <film> render --jobs 2 > work/render.log 2>&1 &`, then poll.
-8. **Nothing goes public without Dave saying so.** Queue it, leave the tabs open, wait. In anything published under
+5. **Run the 10-variant tournament first, then synthesize.** On every new film (or new short format), build 10
+   increasingly high-variance playable crux cuts (`v01` canonical -> `v10` wildcard) in `variants.py` (or
+   `variants.json`), inspect `stills/variants/board.jpg`, run `./film <film> variants --jobs 4`, and **stop** to show
+   Dave `out/variants/REVIEW-variants.html`. After he picks the base winner, harvest the 2 to 4 sharpest compatible
+   parts from the other variants into that single coherent world, log the synthesis in `PRODUCTION_LOG.md`, and then
+   build the full scenes.
+6. **Keep the production log.** `films/<film>/PRODUCTION_LOG.md`: who decided what, what was read, the 10 variants,
+   which base won and which favorite parts were grafted or held back, bugs, and what nobody has watched or heard.
+7. **Never re-encode picture to change sound.** One mp4 per scene, joined with `-c copy`.
+8. **Long jobs run in the background.** `nohup ./film <film> render --jobs 2 > work/render.log 2>&1 &`, then poll.
+9. **Nothing goes public without Dave saying so.** Queue it, leave the tabs open, wait. In anything published under
    his name, lead with what is in the film, and keep your own caveats out of his voice.
 
 ## Layout
 
-    essayfilm/   engine.py (drawing), desk.py (the desk world), props.py, foley.py, mix.py, craft.py, shorts.py, cli.py
+    essayfilm/   engine.py (drawing), desk.py (wood/paper/slate/blueprint/ledger worlds), props.py, foley.py, mix.py, craft.py, variants.py, shorts.py, cli.py
     films/<film>/film.py        title, scene order, music plan
+    films/<film>/variants.py    10 escalating-variance crux audition scenes (v01..v10) for Stage 1 review
     films/<film>/base.py        what every scene of the film shares
     films/<film>/music/         tracks and stems, 48 kHz 16-bit WAV, in git
     films/<film>/out/, stills/  rebuilt from code, not in git

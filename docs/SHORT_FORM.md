@@ -83,8 +83,12 @@ Run `python tools/check_video.py safezone frame.png` to overlay safe-zone guides
 - **Frame rate:** `30 fps` for purely procedural renders; `24 fps` whenever the timeline is built from `24 fps` clips
   (rendering 24 fps clips at 30 fps duplicates every fifth frame). Note that TikTok re-encodes 24 fps uploads, so keep
   source bitrates high.
-- **Batch pilot rule:** Always render **3 pilot cuts** first, run automated checks, and watch/listen at full speed
-  before rendering a batch:
+- **10-variant tournament & batch pilot rule:** When exploring a new Quick Hits short format or essay hook, pass a
+  10-variant manifest (`{"defaults": {...}, "variants": [v01..v10]}` with `variance: 1..10`, `pitch`, and `stealable`)
+  to `./film short shorts/<name>/variants.json` to render 10 escalating-variance 9:16 cuts + `out/variants/REVIEW-variants.html`,
+  let Dave pick the base winner, and fold in the best hook, snap-zoom, spotlight, or ending beat from the runners-up.
+  On multi-short series batches, render **3 pilot cuts** first, run automated checks, and watch/listen at full speed
+  before rendering the full batch:
 
 ```bash
 python tools/check_video.py cuts out/short_01.mp4 --shots out/short_01.json

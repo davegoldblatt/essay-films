@@ -9,17 +9,38 @@ density), robotic keyframes (prop, camera, and caption starting and stopping on 
 foley (putting a sound on every twitch). The rules below come from filmmakers, editors, animators, and information
 designers who solved those exact problems, translated directly into how scenes and shorts are built here.
 
-## 0. Two kinds of reading before writing code
+## 0. Reading, the 10-variant tournament, and favorite-parts synthesis
 
 1. **Standing craft (this file).** Read once per session so visual staging, cuts, motion curves, and sound relays stay
    sharp.
 2. **Topic-specific reading (before every new film or short series).** Before proposing a visual direction, read 5 to
    8 primary essays, histories, papers, or chapters around the specific subject of the piece (never generic blog
    roundups). Log each source and the single structural idea it gave in `PRODUCTION_LOG.md`.
-   - Then propose **4 to 6 distinct structural directions** ordered from clean/canonical to strange (varying the
-     visual mechanism, perspective, or time scale, following John Ruskin's warning in *"The Nature of Gothic"* that
-     uniformity is what makes machine output feel dead). Pick one base structure and fold in the strongest single
-     invention from one or two of the others.
+3. **Stage 1: Render 10 increasingly high-variance audition cuts, then stop and show Dave (`./film <film> variants`).**
+   Dave judges rendered motion in seconds; prose pitches on paper flatten formal differences, and uniformity is what
+   makes machine output feel dead (John Ruskin, *"The Nature of Gothic"*). Instead of building a 15-minute film on your
+   first guess, isolate the **single crux beat** of the essay and build **10 playable ~8 to 20 second versions
+   (`V01` to `V10`)** in `films/<film>/variants.py` (or a 10-entry `variants.json` for 9:16 shorts), climbing strictly
+   in variance:
+   - **`V01` to `V03` (low variance, canonical tactile craft):** Warm overhead desk (`surface='wood'`), tight `1.45x`
+     macro pencil/paper detail, and a locked side-by-side comparison diptych.
+   - **`V04` to `V06` (medium variance, spatial and tonal shifts):** Continuous zoom-out from `1` concrete artifact to
+     the waiting queue, sound-first lamp switch in pitch darkness, and stark cotton drafting paper (`surface='paper'`)
+     with Swiss red-and-black typography.
+   - **`V07` to `V10` (high to extreme variance, alternate worlds and wildcards):** Ruled accounting ledgers with live
+     HUD counters (`surface='ledger'`), inverted chronology (opening on the finished pile/ruin and digging backward),
+     engineer cyanotype schematics (`surface='blueprint'`), dark chalkboard slate (`surface='slate'`) with long silent
+     gutter holds, or a custom `engine.Scene` built around the essay's strangest concrete noun.
+   - Give every variant a `pitch` and a `stealable` one-liner naming its single sharpest standalone invention. Inspect
+     `stills/variants/board.jpg` (`./film <film> variants --sheets`), render `./film <film> variants --jobs 4`, and
+     **stop to show `out/variants/REVIEW-variants.html` to Dave** so he can pick the best one.
+4. **Stage 2: Graft favorite parts from the runners-up onto the winning spine.**
+   Once Dave picks his favorite variant `vK` (plus any parts he tagged in `REVIEW-variants.html`), go back through all
+   9 remaining variants and **pick your favorite specific parts** across them: a darkness sound relay from `v05`, a
+   running HUD counter from `v07`, a camera pullout from `v04`, or a 1.4-second silent hold before the turn from `v10`.
+   - **Coherence rule:** `vK` owns the world, surface, and visual grammar. Graft **2 to 4 compatible inventions** that
+     sharpen `vK`, and explicitly hold back incompatible surfaces or styles so the finished piece feels authored by one
+     mind rather than stitched from ten committees. Log every grafted and held-back part in `PRODUCTION_LOG.md`.
 
 ---
 
