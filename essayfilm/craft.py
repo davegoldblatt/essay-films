@@ -11,15 +11,23 @@ before spending minutes rendering frames:
 """
 from __future__ import annotations
 
+import ast
+import inspect
 import math
 import os
 import re
+import textwrap
 import numpy as np
 
+from .editorial import is_animated_image
 from .engine import H, W, cap_sprite, xf
 
 
 NOT_BUT_RE = re.compile(r"\bnot\s+(?:just\s+|only\s+|merely\s+)?[^,.;:]{2,40},\s*(?:but|it's|it\s+is|they're)\b", re.I)
+DEBRIS_RE = re.compile(
+    r"(?:^\s*VERSE\s+(?:[IVX]+|\d+)(?:\s|$|[•·:])|^\s*SOURCE\s*:?\s*$|\bBUILT\s+ENTIRELY\s+IN\s+CODE\b|\bEVERY\s+WORD\s+IS\s+EXACT\b)",
+    re.I,
+)
 
 
 def audit_production_log(film_dir: str) -> list[str]:
@@ -162,7 +170,112 @@ def audit_scene(sc) -> tuple[list[str], list[str]]:
                 f"(add an aspect-to-aspect s.breath() so dense argument can land)."
             )
 
+    warnings.extend(audit_diptych_redundancy(sc))
+
     return errors, warnings
+
+
+def _non_docstring_literals(tree: ast.AST) -> list[str]:
+    doc_nodes: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+                doc_nodes.add(id(first.value))
+    out: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in doc_nodes:
+            out.append(node.value)
+    return out
+
+
+def audit_diptych_redundancy(sc) -> list[str]:
+    """McCloud / Farocki rule: in a diptych (`diegetic_text` + `paint_visual`), the visual stage must not
+    parrot verbatim multi-word sentences from the prose column (`sc.caps`).
+    """
+    if not getattr(sc, "diegetic_text", False) or not getattr(sc, "caps", None):
+        return []
+    fn = getattr(sc.__class__, "paint_visual", None)
+    if fn is None:
+        return []
+    try:
+        src = textwrap.dedent(inspect.getsource(fn))
+        tree = ast.parse(src)
+    except (OSError, TypeError, SyntaxError):
+        return []
+    norm = lambda s: re.sub(r"\s+", " ", s.strip().lower().replace("’", "'"))
+    cap_texts = [norm(tx) for _a, _b, tx in sc.caps if len(tx.strip()) >= 16]
+    notes: list[str] = []
+    for lit in _non_docstring_literals(tree):
+        nl = norm(lit)
+        alpha_n = sum(ch.isalpha() for ch in nl)
+        if alpha_n < 16 or len(nl.split()) < 4:
+            continue
+        if any(nl in ct for ct in cap_texts):
+            notes.append(
+                f"{sc.name}: visual stage repeats verbatim prose phrase {lit[:56]!r} "
+                f"(keep visualizations silent/interdependent rather than repeating the prose column)."
+            )
+    return notes
+
+
+def audit_animated_assets(film_dir: str) -> list[str]:
+    """Ensure multi-frame `.gif`/`.webp` files in `assets/` are played via animated media (`GifClip`/`ImageSequence`),
+    never frozen on frame 0 via static `Image.open`.
+    """
+    assets_dir = os.path.join(film_dir, "assets")
+    if not os.path.isdir(assets_dir):
+        return []
+    anim_files = sorted(
+        fn for fn in os.listdir(assets_dir)
+        if os.path.splitext(fn)[1].lower() in (".gif", ".webp")
+        and is_animated_image(os.path.join(assets_dir, fn))
+    )
+    if not anim_files:
+        return []
+    py_sources: dict[str, str] = {}
+    for fn in os.listdir(film_dir):
+        if fn.endswith(".py"):
+            p = os.path.join(film_dir, fn)
+            if os.path.isfile(p):
+                with open(p, encoding="utf-8", errors="replace") as fh:
+                    py_sources[fn] = fh.read()
+    all_code = "\n".join(py_sources.values())
+    has_anim_player = any(tok in all_code for tok in ("paste_gif", "paste_animated_gif", "GifClip", "get_gif_clip", "ImageSequence"))
+    notes: list[str] = []
+    for af in anim_files:
+        referring = [code for code in py_sources.values() if af in code]
+        if referring and not has_anim_player:
+            notes.append(
+                f"assets/{af} is a multi-frame animation, but film `.py` files do not use `GifClip`/`paste_gif`/`ImageSequence` "
+                f"(static `Image.open` freezes on frame 0)."
+            )
+    return notes
+
+
+def audit_editorial_debris(film_dir: str) -> list[str]:
+    """Tufte / Berger rule: warn on administrative debris or self-referential internal-monologue chrome
+    (`'VERSE I'`, `'SOURCE:'`, `'BUILT ENTIRELY IN CODE'`, `'EVERY WORD IS EXACT'`) in active scene files.
+    """
+    notes: list[str] = []
+    for fn in sorted(os.listdir(film_dir)):
+        if not fn.endswith(".py") or fn in ("variants.py", "essay_data.py"):
+            continue
+        p = os.path.join(film_dir, fn)
+        if not os.path.isfile(p):
+            continue
+        try:
+            with open(p, encoding="utf-8") as fh:
+                tree = ast.parse(fh.read(), filename=fn)
+        except (OSError, SyntaxError):
+            continue
+        for lit in _non_docstring_literals(tree):
+            if DEBRIS_RE.search(lit):
+                notes.append(
+                    f"{fn}: administrative/meta label {lit[:54]!r} on screen "
+                    f"(omit 'VERSE N', 'SOURCE:', and self-referential process slogans)."
+                )
+    return notes
 
 
 def audit_eye_trace(scenes: list) -> list[str]:
@@ -222,6 +335,8 @@ def audit_film(film) -> dict[str, list[str]]:
     if film.name != "_template":
         warnings.extend(audit_production_log(film.dir))
         warnings.extend(audit_essay_assets(film.dir))
+        warnings.extend(audit_animated_assets(film.dir))
+        warnings.extend(audit_editorial_debris(film.dir))
     built = [cls() for cls in film.scenes()]
     for sc in built:
         e, w = audit_scene(sc)

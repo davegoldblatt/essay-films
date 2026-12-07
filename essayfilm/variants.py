@@ -28,7 +28,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from . import craft
-from .engine import FPS, font, render_scene, zoom_of
+from .desk import Desk
+from .engine import FPS, Scene, font, render_scene, zoom_of
 from .project import ROOT
 
 MASTER_AF = "volume=3dB,alimiter=limit=0.84:level=disabled:attack=2:release=60"
@@ -86,6 +87,19 @@ def audit_variants(film) -> dict:
     surfaces: set[str] = set()
     light_keys: set[tuple] = set()
     zooms: list[float] = []
+    desk_count = 0
+    default_cap_count = 0
+    aeon_prop_count = 0
+    lums: list[float] = []
+    import ast as _ast
+    cls_sources: dict[str, str] = {}
+    vpath = os.path.join(film.dir, "variants.py")
+    if os.path.isfile(vpath):
+        with open(vpath, encoding="utf-8", errors="replace") as _vfh:
+            raw_vsrc = _vfh.read()
+        for node in _ast.walk(_ast.parse(raw_vsrc)):
+            if isinstance(node, _ast.ClassDef):
+                cls_sources[node.name] = _ast.get_source_segment(raw_vsrc, node) or ""
 
     for c in classes:
         pitch = str(getattr(c, "pitch", "") or "").strip()
@@ -100,8 +114,16 @@ def audit_variants(film) -> dict:
             if craft.NOT_BUT_RE.search(val):
                 warnings.append(f"{c.name}: 'not X, but Y' setup in `{field_nm}`.")
 
+        if issubclass(c, Desk):
+            desk_count += 1
+        cls_src = cls_sources.get(c.__name__, "")
+        if any(tok in cls_src for tok in ("stamp_mark(", "P.sticky(", "tool='marker'", 'tool="marker"')):
+            aeon_prop_count += 1
+
         sc = c()
         built.append(sc)
+        if type(sc).captions is Scene.captions and not getattr(sc, "diegetic_text", False) and bool(sc.caps):
+            default_cap_count += 1
         e, w = craft.audit_scene(sc)
         errors.extend(e)
         warnings.extend(w)
@@ -112,23 +134,46 @@ def audit_variants(film) -> dict:
                 f"so all 10 can be watched side-by-side in two minutes."
             )
 
-        surfaces.add(str(getattr(sc, "surface", "custom_scene")))
+        surfaces.add(str(getattr(sc, "surface", f"scene:{c.__name__}")))
         tod = round(float(getattr(sc, "tod", -1.0)), 2)
         custom_lamp = type(sc).lamp_gain is not getattr(type(sc).__mro__[1], "lamp_gain", None) if hasattr(sc, "lamp_gain") else False
-        light_keys.add((tod, custom_lamp, bool(getattr(sc, "blinds", None))))
+        fr_mid = cv2.resize(sc.frame(min(max(0.3, sc.dur * 0.72), max(0.0, sc.dur - 0.2))), (160, 90), interpolation=cv2.INTER_AREA)
+        lums.append(float(fr_mid.mean()))
+        rgb_bucket = tuple(int(v) for v in np.round(fr_mid.mean(axis=(0, 1)) / 32.0))
+        light_keys.add((tod, custom_lamp, bool(getattr(sc, "blinds", None)), issubclass(c, Desk), rgb_bucket))
         zooms.append(round(zoom_of(sc.camera(0.0)), 2))
         zooms.append(round(zoom_of(sc.camera(max(0.0, sc.dur - 0.05))), 2))
 
+    if len(classes) >= 6 and desk_count > 3:
+        warnings.append(
+            f"{desk_count}/{len(classes)} variants subclass Desk (Aeon's overhead tabletop and lamp-vignette rig). "
+            f"Subclass engine.Scene directly in at least 7 of 10 variants so each film invents its own visual world."
+        )
+    if len(classes) >= 6 and aeon_prop_count > 3:
+        warnings.append(
+            f"{aeon_prop_count}/{len(classes)} variants reuse Aeon's stationery kit (rubber stamps, stickies, red Sharpie). "
+            f"Build props and mechanics from THIS essay's own nouns rather than cloning Aeon."
+        )
+    if len(classes) >= 6 and default_cap_count > 7:
+        warnings.append(
+            f"{default_cap_count}/{len(classes)} variants paste captions in the identical default bottom subtitle strip. "
+            f"Integrate text directly into the visual system (print page, kinetic poster, split card, terminal) in >= 3 variants."
+        )
+    if len(lums) >= 6 and (max(lums) - min(lums) < 80.0):
+        warnings.append(
+            f"Frame brightness barely varies across V01..V10 (mean RGB span {min(lums):.0f}..{max(lums):.0f}); "
+            f"contrast bright flat/paper worlds against high-contrast dark or split-screen worlds."
+        )
     if len(classes) >= 6 and len(surfaces) < 2:
         warnings.append(
-            f"All {len(classes)} variants use surface={next(iter(surfaces))!r}; push V06..V10 into genuinely "
-            f"different worlds (surface='paper'|'slate'|'blueprint'|'ledger' or custom engine.Scene)."
+            f"All {len(classes)} variants use surface={next(iter(surfaces))!r}; push V04..V10 into genuinely "
+            f"different visual systems built on engine.Scene."
         )
     if len(classes) >= 6 and len(light_keys) < 2:
         warnings.append(
-            "All variants share identical lighting; vary tod, lamp switches, or blinds across the variance ladder."
+            "All variants share identical lighting; vary flat studio light, split screens, dark UIs, and palettes."
         )
-    if zooms and (max(zooms) - min(zooms) < 0.20) and len(classes) >= 6:
+    if zooms and (max(zooms) - min(zooms) < 0.20) and len(classes) >= 6 and desk_count > 3:
         warnings.append(
             "Camera zoom barely varies across V01..V10; contrast wide architectural/diptych framing with macro detail."
         )

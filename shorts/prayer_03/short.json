@@ -1,0 +1,119 @@
+{
+  "name": "prayer_03",
+  "series": "THE AI SKEPTIC'S PRAYER",
+  "author": "Dave Goldblatt",
+  "url": "davesquickhits.substack.com",
+  "title": "Why get dropped off a block from home?",
+  "title_seconds": 2.55,
+  "chips": [
+    "500K / WK",
+    "$33B ARR"
+  ],
+  "caption_mode": "words",
+  "song": "../../work/shorts_audio/bed_03.wav",
+  "song_map": "../../work/shorts_audio/short_bed.map.json",
+  "lufs": -14.0,
+  "shots": [
+    {
+      "src": "video:../../work/shorts_plates/p03_s1.mp4:0.0",
+      "bars": 2,
+      "box": [
+        [
+          540,
+          960,
+          1920
+        ],
+        [
+          540,
+          960,
+          1920
+        ]
+      ],
+      "label": "WAYMO ONE"
+    },
+    {
+      "src": "video:../../work/shorts_plates/p03_s2.mp4:0.0",
+      "bars": 2,
+      "box": [
+        [
+          540,
+          960,
+          1920
+        ],
+        [
+          540,
+          960,
+          1920
+        ]
+      ],
+      "label": "500K / WK"
+    },
+    {
+      "src": "video:../../work/shorts_plates/p03_s3.mp4:0.0",
+      "bars": 2,
+      "box": [
+        [
+          540,
+          960,
+          1920
+        ],
+        [
+          540,
+          960,
+          1920
+        ]
+      ],
+      "label": "$1.5T IPO"
+    },
+    {
+      "src": "video:../../work/shorts_plates/p03_s4.mp4:0.0",
+      "bars": 2,
+      "box": [
+        [
+          540,
+          960,
+          1920
+        ],
+        [
+          540,
+          960,
+          1920
+        ]
+      ],
+      "label": "$33B ARR"
+    },
+    {
+      "src": "card:",
+      "seconds": 4.659,
+      "kicker": "THE AI SKEPTIC'S PRAYER",
+      "heading": "Dave Goldblatt",
+      "lines": [
+        "I was only pushing the industry to do better.",
+        "So really, you’re welcome."
+      ],
+      "footer": "davesquickhits.substack.com"
+    }
+  ],
+  "captions": [
+    {
+      "from": 2.62,
+      "to": 3.89,
+      "text": "I have it drop me a block away."
+    },
+    {
+      "from": 4.39,
+      "to": 8.18,
+      "text": "It has never driven me through a blizzard on Neptune."
+    },
+    {
+      "from": 8.68,
+      "to": 12.45,
+      "text": "The stock fell the day it proved Riemann."
+    },
+    {
+      "from": 12.95,
+      "to": 16.71,
+      "text": "I was only pushing the industry to do better."
+    }
+  ]
+}

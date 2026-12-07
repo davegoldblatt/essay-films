@@ -256,12 +256,34 @@ class CraftAndShortsMechanicsTests(unittest.TestCase):
         from essayfilm import craft, desk, project, shorts, variants
         from tools import build_review_page
 
-        # 1. Template 10-variant ladder passes with 0 errors and 0 warnings
+        # 1. Template 10-variant ladder passes with 0 errors and 0 warnings (models non-Desk engine.Scene diversity)
         tpl = project.load("_template")
         rep = variants.audit_variants(tpl)
         self.assertEqual(len(rep["classes"]), 10)
         self.assertEqual(rep["errors"], [])
         self.assertEqual(rep["warnings"], [])
+
+        # 1b. Anti-Aeon-clone gate warns if >3 variants subclass Desk / share uniform lamp-vignette look
+        with tempfile.TemporaryDirectory() as tmp_clone:
+            with open(os.path.join(tmp_clone, "film.py"), "w") as f:
+                f.write("TITLE = 'Clone Test'\ndef scenes(): return []\n")
+            with open(os.path.join(tmp_clone, "variants.py"), "w") as f:
+                f.write(
+                    "from essayfilm.desk import Desk, P\n"
+                    "def _mk(i):\n"
+                    "    class C(Desk):\n"
+                    "        name, variance = f'v{i:02d}', i\n"
+                    "        pitch, stealable = 'Desk clone', 'Stamp'\n"
+                    "        def build(s):\n"
+                    "            s.cap('c1', 'Same desk every time.')\n"
+                    "            s.stamp(0.8, P.stamp_mark('OK'), 0, 0)\n"
+                    "    return C\n"
+                    "def variants(): return [_mk(i) for i in range(1, 7)]\n"
+                )
+            dummy_film = type("F", (), {"name": "clone_test", "dir": tmp_clone})()
+            rep_clone = variants.audit_variants(dummy_film)
+            self.assertTrue(any("subclass Desk" in w for w in rep_clone["warnings"]), rep_clone["warnings"])
+            self.assertTrue(any("stationery kit" in w for w in rep_clone["warnings"]), rep_clone["warnings"])
 
         # 2. Alternate world surfaces build valid plates cleanly
         for surf in ("paper", "slate", "blueprint", "ledger"):
@@ -326,6 +348,103 @@ class CraftAndShortsMechanicsTests(unittest.TestCase):
                     ],
                 }, f)
             self.assertEqual(shorts.render_short(good_vjson, audit_only=True), 0)
+
+
+class EditorialToolkitTests(unittest.TestCase):
+    def test_optical_font_metrics_and_xheight_strikethrough(self) -> None:
+        from PIL import Image, ImageDraw
+        from essayfilm import editorial, engine
+
+        for fk in ("serif_b", "mono_b", "disp"):
+            fm = editorial.font_metrics(fk, 48)
+            self.assertLess(fm.cap_top, fm.x_top + 1.0)
+            self.assertLess(fm.x_top, fm.x_mid)
+            self.assertLess(fm.x_mid, fm.baseline - 4.0)
+            # Verify `xheight_y` bisects rendered lowercase ink rather than sinking onto baseline
+            y_top = 100.0
+            sy = editorial.xheight_y(y_top, fk, 48)
+            bx0, by0, bx1, by1 = engine.font(fk, 48).getbbox("x")
+            self.assertAlmostEqual(sy, y_top + 0.5 * (by0 + by1), places=3)
+
+        im = Image.new("RGBA", (320, 120), (244, 241, 232, 255))
+        d = ImageDraw.Draw(im, "RGBA")
+        w = editorial.draw_text(im, 20, 30, "Erdős proof", "serif_b", 40, fill=(14, 14, 16))
+        self.assertGreater(w, 120.0)
+        editorial.strike_rect(d, 20, 30, w, "serif_b", 40, progress=1.0, thickness=4, fill=(224, 60, 38))
+        sy_px = int(round(editorial.xheight_y(30, "serif_b", 40)))
+        px_col = im.getpixel((60, sy_px))
+        self.assertGreater(px_col[0], 180)  # Vermilion strike sits right on the x-height center
+
+    def test_gif_clip_advances_frames_and_craft_audits_debris_and_redundancy(self) -> None:
+        from PIL import Image, ImageDraw
+        from essayfilm import craft, editorial
+
+        with tempfile.TemporaryDirectory() as tmp:
+            assets_d = os.path.join(tmp, "assets")
+            os.makedirs(assets_d)
+            gif_p = os.path.join(assets_d, "anim.gif")
+            f0 = Image.new("RGB", (40, 40), (220, 20, 20))
+            f1 = Image.new("RGB", (40, 40), (20, 200, 60))
+            f2 = Image.new("RGB", (40, 40), (20, 40, 220))
+            f0.save(gif_p, save_all=True, append_images=[f1, f2], duration=[100, 200, 100], loop=0)
+
+            self.assertTrue(editorial.is_animated_image(gif_p))
+            clip = editorial.GifClip(gif_p)
+            self.assertEqual(clip.n_frames, 3)
+            self.assertEqual(clip.frame_index(0.05), 0)
+            self.assertEqual(clip.frame_index(0.18), 1)
+            self.assertEqual(clip.frame_index(0.35), 2)
+            self.assertEqual(clip.frame_index(0.45), 0)  # wraps smoothly
+
+            # GIF89a 30-fps centisecond quantization (`30, 30, 40 ms`) must step 1:1 at 30 fps with zero duplicates
+            gif30_p = os.path.join(assets_d, "centi30.gif")
+            frs30 = [Image.new("RGB", (16, 16), (k * 20, 50, 100)) for k in range(9)]
+            frs30[0].save(gif30_p, save_all=True, append_images=frs30[1:], duration=[30, 30, 40] * 3, loop=0)
+            clip30 = editorial.GifClip(gif30_p)
+            self.assertEqual([clip30.frame_index(i / 30.0) for i in range(9)], list(range(9)))
+
+            # Tenor/Giphy 24-on-30 baked pulldown duplicates (every 5th frame identical) are stripped cleanly
+            pulldown_p = os.path.join(assets_d, "pulldown.gif")
+            p_frs = []
+            for k in range(12):
+                p_frs.append(Image.new("RGB", (16, 16), (k * 18 + 10, 80, 40)))
+                if (k + 1) % 4 == 0:
+                    p_frs.append(p_frs[-1].copy())  # duplicate every 5th output frame (`15` frames total, `3` dups = 20%)
+            p_frs[0].save(pulldown_p, save_all=True, append_images=p_frs[1:], duration=[30, 30, 40] * 5, loop=0)
+            clip_pd = editorial.GifClip(pulldown_p)
+            self.assertEqual(clip_pd.n_frames, 12)
+
+            canvas = Image.new("RGBA", (100, 100), (0, 0, 0, 255))
+            editorial.paste_gif(canvas, ImageDraw.Draw(canvas, "RGBA"), gif_p, 0.18, (10, 10, 90, 90), border_w=0)
+            self.assertGreater(canvas.getpixel((50, 50))[1], 150)  # green frame 1 rendered!
+
+            # Static usage of `anim.gif` + administrative debris should trigger `craft` warnings
+            with open(os.path.join(tmp, "scenes_a.py"), "w", encoding="utf-8") as fh:
+                fh.write(
+                    "from PIL import Image\n"
+                    "im = Image.open('assets/anim.gif')\n"
+                    "LBL = 'VERSE II • SOFTWARE'\n"
+                    "SRC = 'SOURCE:'\n"
+                )
+            anim_notes = craft.audit_animated_assets(tmp)
+            debris_notes = craft.audit_editorial_debris(tmp)
+            self.assertEqual(len(anim_notes), 1, anim_notes)
+            self.assertEqual(len(debris_notes), 2, debris_notes)
+
+            # Diptych redundancy audit catches verbatim prose repeated inside `paint_visual`
+            class _BadDiptych(editorial.DiptychScene):
+                name = "bad_dip"
+
+                def build(s):
+                    c1 = s.cap("c1", "AI can't write software.")
+                    c2 = s.cap("c2", "And if it fixes 97%, the benchmark is saturated.")
+                    s.ts = [c1, c2]
+
+                def paint_visual(s, im, d, t, beat_idx):
+                    editorial.draw_text(im, 960, 300, "the benchmark is saturated", "disp", 48)
+
+            red_notes = craft.audit_diptych_redundancy(_BadDiptych())
+            self.assertEqual(len(red_notes), 1, red_notes)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,14 @@ add it. Keep each entry to what went wrong, why, and what to do.
 
 ## Picture
 
+**Cloning `Aeon`'s desk world onto an essay with different nouns.** `essayfilm/desk.py` (walnut wood, oval tungsten
+lamp vignette, top-corner `JBMono` HUD) and `essayfilm/props.py` (rubber stamps, yellow Post-its, legal pads, floating
+red Sharpie) were built for `films/aeon` because *Aeon* was about manuscripts dumped onto a table. Subclassing `Desk`
+across all 10 variants of a new film makes every cut look like `Aeon` DLC even if `surface` changes, because `Desk`
+bakes the same lamp cone, vignette, HUD, and subtitle strip onto every frame. Build new worlds directly on
+`engine.Scene` from the new essay's own nouns; `./film <film> variants --audit` warns whenever >3 variants subclass
+`Desk`, reuse `Aeon` stationery, leave text in the default subtitle strip, or share narrow frame brightness.
+
 **Props mirrored at the edge of the frame.** A scene draws its desk once into a plate that covers `rect`. Outside
 `rect` the plate mirrors. Anything placed or seen beyond it shows up reflected at the frame edge. Make `rect` cover
 everything the camera will ever see, with margin. A plate costs width x height x 3 bytes, twice.
@@ -30,11 +38,36 @@ sheet. Sheets catch layout. Only full-size stills catch text.
 **Small text disappears.** Keep on-screen text at 27 px or more at 1080p, and key lines at 35 to 50 px, after zoom.
 
 **Missing glyphs.** A character a font lacks (a symbol such as ≠ in a handwriting face) is drawn from DejaVu instead
-of failing. It works, and it looks different. Check a still whenever a caption or prop uses an unusual character.
+of failing in `text()`, and it looks different. Worse, `rich()` (which draws running captions in `Newsreader`) calls
+Pillow directly without `text()`'s fallback, so characters missing from `Newsreader` (such as Hungarian `ő` in `Erdős`)
+render as a missing-glyph rectangle unless synthesized or pre-composited into `_cap_cache` (`essayfilm.editorial`
+provides `draw_text`, `hungarian_cap_sprite`, and 2x-supersampled geometric symbols `vec_neq`, `vec_check`, `vec_cross`).
+Check a full still whenever a caption or prop uses an unusual character.
 
-**Apostrophes in captions.** `'Nvidia's moat'` is a syntax error. Write captions in double quotes. A scene file that
-does not import renders nothing, and the old mp4 stays where it was. A master was built from one that way. See
-"Stale renders" below.
+**Optical strikethroughs vs. PIL em-box coordinates.** `ImageDraw.text((x, y_top), ...)` anchors `y_top` at the top of
+the font's invisible ascender/diacritic headroom, so hardcoding `y_top + 0.68 * size` lands near the baseline on faces
+like `Newsreader`. Always compute the lowercase optical midpoint from `font.getbbox('x')` (`essayfilm.editorial.xheight_y`
+and `strike_rect`), and center full-screen title lines using `font.getbbox('H')` (`cap_center_y`).
+
+**Animated GIFs freeze on frame 0 if opened statically (and GIF89a `10 ms` centisecond delays beat against `30 fps`).**
+Dragging a `.gif` into a chat window often rasterizes frame 0 into a static `.jpg`, and calling `PIL.Image.open(path)`
+directly without `ImageSequence` freezes frame 0 on every video frame. Furthermore, GIF89a stores frame delays in
+integer `10 ms` centiseconds, so a true `30 fps` (`33.33 ms`) GIF encodes delays as `30, 30, 40 ms`—which phase-beats
+against `i / 30.0` timestamps and duplicates every fifth frame unless de-quantized back to `1 / 30 s`. Always render
+animated `.gif`/`.webp` assets via `essayfilm.editorial.paste_gif` / `GifClip` (which automatically de-quantizes
+30-fps centisecond jitter); `./film <film> audit` warns if an animated asset in `assets/` is loaded statically.
+
+**Three-channel separation in editorial/diptych films (no internal monologue).** When prose lives on screen in a
+dedicated typographic column (`essayfilm.editorial.DiptychScene`), keep the three channels orthogonal: (1) naked group
+title slides (`"AI can't write software."`, zero `"VERSE II"` or topic badges), (2) pure cumulative essay verse on the
+left page, and (3) silent contrapuntal visual diagrams on the right stage with an unmarked footnote rule below (no
+`"SOURCE:"` pill, no parroted essay sentences inside the graphic, and no `"built entirely in code"` meta-slogans).
+`./film <film> audit` flags administrative debris and verbatim prose duplication inside `paint_visual`.
+
+**Apostrophes in captions (and `./film new` titles).** `'Nvidia's moat'` is a syntax error, and `./film new slug "The
+Skeptic's Prayer"` substitutes the title into single quotes in `film.py`. Write captions and `TITLE` in double quotes. A
+scene file that does not import renders nothing, and the old mp4 stays where it was. A master was built from one that
+way. See "Stale renders" below.
 
 **Randomness must come from a stable seed.** Python's `hash()` changes from process to process, so two render
 workers would draw two different films. Seed from `zlib.crc32` of a name, as `engine.crc` does.

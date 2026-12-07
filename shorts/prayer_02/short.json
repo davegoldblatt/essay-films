@@ -1,0 +1,95 @@
+{
+  "name": "prayer_02",
+  "series": "THE AI SKEPTIC'S PRAYER",
+  "author": "Dave Goldblatt",
+  "url": "davesquickhits.substack.com",
+  "title": "Why did a 50% bar pass 100%?",
+  "title_seconds": 2.093,
+  "chips": [
+    "SWE-BENCH",
+    "FIREFOX 150"
+  ],
+  "caption_mode": "words",
+  "song": "../../work/shorts_audio/bed_02.wav",
+  "song_map": "../../work/shorts_audio/short_bed.map.json",
+  "lufs": -14.0,
+  "shots": [
+    {
+      "src": "video:../../work/shorts_plates/p02_s12.mp4:0.0",
+      "bars": 3,
+      "box": [
+        [
+          540,
+          960,
+          1920
+        ],
+        [
+          540,
+          960,
+          1920
+        ]
+      ],
+      "label": "SWE-BENCH"
+    },
+    {
+      "src": "video:../../work/shorts_plates/p02_s3.mp4:0.0",
+      "bars": 2,
+      "box": [
+        [
+          540,
+          960,
+          1920
+        ],
+        [
+          540,
+          960,
+          1920
+        ]
+      ],
+      "label": "LINUX 6.9"
+    },
+    {
+      "src": "spotlight:",
+      "bars": 3,
+      "label": "",
+      "focus_row": 2,
+      "rows": [
+        {
+          "title": "271 holes found in Firefox",
+          "detail": "An expert could have found them."
+        },
+        {
+          "title": "And if experts hadn’t",
+          "detail": "They were busy."
+        },
+        {
+          "title": "Bug hid twenty-seven years",
+          "detail": "What’s the rush?"
+        }
+      ]
+    },
+    {
+      "src": "card:",
+      "seconds": 4.659,
+      "kicker": "THE AI SKEPTIC'S PRAYER",
+      "heading": "Dave Goldblatt",
+      "lines": [
+        "Please stop doing this to benchmarks.",
+        "So really, you’re welcome."
+      ],
+      "footer": "davesquickhits.substack.com"
+    }
+  ],
+  "captions": [
+    {
+      "from": 2.23,
+      "to": 6.03,
+      "text": "And if it fixes 97%, the benchmark is saturated."
+    },
+    {
+      "from": 6.53,
+      "to": 10.32,
+      "text": "And if sixteen of them build a compiler that boots Linux, I read the limitations."
+    }
+  ]
+}

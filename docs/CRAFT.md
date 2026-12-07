@@ -22,15 +22,19 @@ designers who solved those exact problems, translated directly into how scenes a
    first guess, isolate the **single crux beat** of the essay and build **10 playable ~8 to 20 second versions
    (`V01` to `V10`)** in `films/<film>/variants.py` (or a 10-entry `variants.json` for 9:16 shorts), climbing strictly
    in variance:
-   - **`V01` to `V03` (low variance, canonical tactile craft):** Warm overhead desk (`surface='wood'`), tight `1.45x`
-     macro pencil/paper detail, and a locked side-by-side comparison diptych.
-   - **`V04` to `V06` (medium variance, spatial and tonal shifts):** Continuous zoom-out from `1` concrete artifact to
-     the waiting queue, sound-first lamp switch in pitch darkness, and stark cotton drafting paper (`surface='paper'`)
-     with Swiss red-and-black typography.
-   - **`V07` to `V10` (high to extreme variance, alternate worlds and wildcards):** Ruled accounting ledgers with live
-     HUD counters (`surface='ledger'`), inverted chronology (opening on the finished pile/ruin and digging backward),
-     engineer cyanotype schematics (`surface='blueprint'`), dark chalkboard slate (`surface='slate'`) with long silent
-     gutter holds, or a custom `engine.Scene` built around the essay's strangest concrete noun.
+   - **Do NOT clone `Aeon`'s desk world.** `Desk` (`essayfilm/desk.py`), its walnut wood + tungsten lamp vignette,
+     rubber stamps, Post-its, legal pads, and floating red Sharpie (`props.py`) were invented for `films/aeon` because
+     *that* essay was literally about papers dumped on a table. Build at least 7 to 10 of `V01..V10` directly on
+     `engine.Scene` around *this* essay's own form and nouns (`./film <film> variants --audit` warns if >3 variants
+     subclass `Desk`, reuse `Aeon` stationery, leave text in the identical subtitle strip, or share uniform brightness):
+   - **`V01` to `V03` (low variance, clean canonical forms native to the essay):** Rag-paper editorial print / liturgical
+     book layout with diegetic verses, clean FT/NYT data-journalism charts, or a crisp 50/50 split scoreboard.
+   - **`V04` to `V06` (medium variance, kinetic, computational, and tactile shifts):** Full-bleed Saul Bass / Swiss
+     kinetic typography (where words *are* the composition rather than subtitles), live dark-mode CI/terminal panes, or
+     precision Dieter Rams mechanical gauges.
+   - **`V07` to `V10` (high to extreme variance, alternate worlds and wildcards):** Vector radar/cartography, pre-wired
+     state-machine flowcharts, financial/Bloomberg ticker timelines, inverted chronology, or a pure black-void theatre
+     monologue with margin telemetry and a `1.5s` silent gutter hold before the turn.
    - Give every variant a `pitch` and a `stealable` one-liner naming its single sharpest standalone invention. Inspect
      `stills/variants/board.jpg` (`./film <film> variants --sheets`), render `./film <film> variants --jobs 4`, and
      **stop to show `out/variants/REVIEW-variants.html` to Dave** so he can pick the best one.

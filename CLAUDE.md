@@ -43,18 +43,25 @@ generated stills or clips.
 4. **The words on screen are Dave's.** Captions are his sentences, trimmed. His writing rules apply to captions and
    to anything written in his voice: no em dashes, no "not X but Y" setups, no stacked abstract nouns, varied
    sentence length. Log every word on screen that is not from the essay.
-5. **Run the 10-variant tournament first, then synthesize.** On every new film (or new short format), build 10
+5. **Never clone a previous film's visual world (`Desk` is `Aeon`'s world, not the house style).** `engine.py`,
+   `foley.py`, `mix.py`, `craft.py`, `variants.py`, and `shorts.py` are the film-agnostic toolkit. `desk.py` and the
+   stationery in `props.py` (walnut wood, oval lamp vignette, rubber stamps, Post-its, red Sharpie, dominoes, fanfold)
+   were built specifically for `films/aeon` because *Aeon* was about papers dumped on a table. Derive every new film's
+   visual systems from *that* essay's own concrete nouns and form, building on `engine.Scene` rather than defaulting to
+   `Desk`.
+6. **Run the 10-variant tournament first, then synthesize.** On every new film (or new short format), build 10
    increasingly high-variance playable crux cuts (`v01` canonical -> `v10` wildcard) in `variants.py` (or
-   `variants.json`), inspect `stills/variants/board.jpg`, run `./film <film> variants --jobs 4`, and **stop** to show
-   Dave `out/variants/REVIEW-variants.html`. After he picks the base winner, harvest the 2 to 4 sharpest compatible
-   parts from the other variants into that single coherent world, log the synthesis in `PRODUCTION_LOG.md`, and then
-   build the full scenes.
-6. **Keep the production log.** `films/<film>/PRODUCTION_LOG.md`: who decided what, what was read, the 10 variants,
+   `variants.json`) spanning genuinely distinct design systems (at most 2-3 `Desk` cuts; `./film <film> variants --audit`
+   enforces `Desk`, prop-kit, caption-chrome, and brightness diversity), inspect `stills/variants/board.jpg`, run
+   `./film <film> variants --jobs 4`, and **stop** to show Dave `out/variants/REVIEW-variants.html`. After he picks the
+   base winner, harvest the 2 to 4 sharpest compatible parts from the other variants into that single coherent world,
+   log the synthesis in `PRODUCTION_LOG.md`, and then build the full scenes.
+7. **Keep the production log.** `films/<film>/PRODUCTION_LOG.md`: who decided what, what was read, the 10 variants,
    which base won and which favorite parts were grafted or held back, bugs, and what nobody has watched or heard.
-7. **Never re-encode picture to change sound.** One mp4 per scene, joined with `-c copy`.
-8. **Long jobs run in the background.** `nohup ./film <film> render --jobs 2 > work/render.log 2>&1 &`, then poll.
-9. **Nothing goes public without Dave saying so.** Queue it, leave the tabs open, wait. In anything published under
-   his name, lead with what is in the film, and keep your own caveats out of his voice.
+8. **Never re-encode picture to change sound.** One mp4 per scene, joined with `-c copy`.
+9. **Long jobs run in the background.** `nohup ./film <film> render --jobs 2 > work/render.log 2>&1 &`, then poll.
+10. **Nothing goes public without Dave saying so.** Queue it, leave the tabs open, wait. In anything published under
+    his name, lead with what is in the film, and keep your own caveats out of his voice.
 
 ## Layout
 

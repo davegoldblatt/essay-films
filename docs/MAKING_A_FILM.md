@@ -27,10 +27,13 @@ table", "pen and paper", "domino chains" and hand planes, so the film happens on
 
 Before building 15 or 20 full scenes, run the two-stage **10-variant tournament**:
 
-1. **Make 10 increasingly high-variance audition cuts (`films/<name>/variants.py`).** Pick the essay's crux beat and
-   write `V01` through `V10` (~8 to 20 seconds each), climbing strictly from `variance = 1` (canonical desk) through
-   diptychs, scale pullouts, darkness sound relays, alternate surfaces (`paper`, `ledger`, `blueprint`, `slate`),
-   inverted chronology, and formal wildcards (`variance = 10`). Give every variant a `pitch` and a `stealable` one-liner.
+1. **Make 10 increasingly high-variance audition cuts (`films/<name>/variants.py`).** Do not default to `Desk`
+   (`essayfilm/desk.py`), walnut wood, tungsten lamp cones, rubber stamps, or Post-its: those belonged to `Aeon`'s
+   nouns. Pick the essay's crux beat and write `V01` through `V10` (~8 to 20 seconds each) mainly directly on
+   `engine.Scene`, climbing strictly from `variance = 1` (clean editorial print, data chart, split scoreboard) through
+   kinetic poster type, terminals, mechanical instruments, vector maps, state diagrams, and formal wildcards
+   (`variance = 10`). Give every variant a `pitch` and a `stealable` one-liner. `./film <name> variants --audit` flags
+   `Desk`/stationery overuse, identical subtitle chrome, and flat brightness spread automatically.
 2. **Inspect, render, and stop for Dave:**
    ```bash
    ./film <name> variants --audit
