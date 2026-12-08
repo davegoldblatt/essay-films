@@ -747,3 +747,103 @@ def meme_card(path, caption='', w=620, s=1.5, border=20, seed=23):
 def clipping(path, w=780, s=1.5, pad=22, seed=31):
     """Mount a headline, Substack callout, or table screenshot as a clean paper clipping with `spr.uv(u, v)`."""
     return figure_sheet(path, caption='', tag='', w=w, s=s, pad=pad, seed=seed)
+
+
+def plot_card(
+    series,
+    x_domain,
+    y_domain,
+    title='',
+    tag='',
+    caption='',
+    w=860,
+    h=540,
+    s=1.5,
+    pad=36,
+    x_scale='linear',
+    y_scale='linear',
+    x_ticks=(),
+    y_ticks=(),
+    x_fmt=lambda v: f'{v:g}',
+    y_fmt=lambda v: f'{v:g}',
+    draw_series=True,
+    progress=1.0,
+    theme=None,
+    seed=29,
+):
+    """Data-driven Tufte chart sprite built on `essayfilm.plots.DataPlot`.
+
+    Exposes:
+      - `spr.uv(u, v) -> (lx, ly)` for normalized `[0..1, 0..1]` plot-box targeting on the card.
+      - `spr.data_xy(x_val, y_val) -> (lx, ly)` for exact numeric data targeting (`loc(ox, oy, rot, *card.data_xy(x, y))`
+        locks stamps, red-marker circles, and `s.point()` camera pushes to exact data values).
+      - `spr.stroke_points(points, ox=0.0, oy=0.0, rot=0.0, progress=1.0)` returning world-space `(wx, wy)` polylines
+        so a curve can be drawn live stroke-by-stroke via `Desk.stroke()` over a baked `draw_series=False` axis card.
+    """
+    from .plots import DataPlot, PlotTheme
+
+    k = float(s)
+    top_h = 34 if tag else 0
+    cap_sp = text(caption, 'serif_i', 21, (58, 58, 66), maxw=w - 2 * pad, lead=1.18, s=s) if caption else None
+    bot_h = (cap_sp.h + 18) if cap_sp is not None else 0
+    total_h = h + top_h + bot_h
+
+    im, d = sheet(w, total_h, s, seed=seed)
+    if tag:
+        paste(im, text(tag.upper(), 'mono_b', 15, (96, 96, 106), s=s, track=1.5), pad * k, (pad * 0.75) * k)
+        d.rectangle([pad * k, (pad * 0.75 + 26) * k, (w - pad) * k, (pad * 0.75 + 27.2) * k], fill=(150, 148, 140, 255))
+
+    base_th = theme or PlotTheme()
+    scaled_th = PlotTheme(
+        ink=base_th.ink,
+        muted=base_th.muted,
+        axis=base_th.axis,
+        rule=base_th.rule,
+        bg=None,
+        series_default=base_th.series_default,
+        font_title=base_th.font_title,
+        font_tick=base_th.font_tick,
+        font_label=base_th.font_label,
+        font_value=base_th.font_value,
+        title_size=max(10, int(round(base_th.title_size * k))),
+        tick_size=max(9, int(round(base_th.tick_size * k))),
+        label_size=max(10, int(round(base_th.label_size * k))),
+    )
+    outer_px = (pad * k, (pad * 0.6 + top_h) * k, (w - pad) * k, (h + top_h - pad * 0.4) * k)
+    plot_px = DataPlot(
+        outer_px,
+        x_domain=x_domain,
+        y_domain=y_domain,
+        x_scale=x_scale,
+        y_scale=y_scale,
+        pad=(56.0 * k, (38.0 if title else 18.0) * k, 46.0 * k, 46.0 * k),
+        theme=scaled_th,
+    )
+    if draw_series:
+        plot_px.render(im, series, progress=progress, title=title, x_ticks=x_ticks, y_ticks=y_ticks, x_fmt=x_fmt, y_fmt=y_fmt)
+    else:
+        plot_px.draw_axes(im, d, title=title, x_ticks=x_ticks, y_ticks=y_ticks, x_fmt=x_fmt, y_fmt=y_fmt)
+
+    if cap_sp is not None:
+        paste(im, cap_sp, pad * k, (h + top_h + 4) * k)
+
+    spr = with_shadow(from_pil(im, s), 14, 0.52)
+
+    def _px_to_local(px_x: float, px_y: float) -> tuple[float, float]:
+        return (px_x / k - w / 2.0, px_y / k - total_h / 2.0)
+
+    def _uv(u: float, v: float) -> tuple[float, float]:
+        return _px_to_local(*plot_px.uv(u, v))
+
+    def _data_xy(xv: float, yv: float) -> tuple[float, float]:
+        return _px_to_local(*plot_px.data_xy(xv, yv))
+
+    def _stroke_points(points, ox: float = 0.0, oy: float = 0.0, rot: float = 0.0, progress: float = 1.0):
+        M = T(ox, oy) @ R(rot)
+        return [xf(M, *_px_to_local(px, py)) for px, py in plot_px.polyline(points, progress=progress)]
+
+    spr.plot = plot_px
+    spr.uv = _uv
+    spr.data_xy = _data_xy
+    spr.stroke_points = _stroke_points
+    return spr

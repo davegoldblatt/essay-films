@@ -447,5 +447,77 @@ class EditorialToolkitTests(unittest.TestCase):
             self.assertEqual(len(red_notes), 1, red_notes)
 
 
+class DataPlotAndPlotCardTests(unittest.TestCase):
+    def test_dataplot_linear_and_log_coordinates_csv_and_direct_labels(self) -> None:
+        from PIL import Image
+        from essayfilm import plots
+
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_p = os.path.join(tmp, "metrics.csv")
+            with open(csv_p, "w", encoding="utf-8") as fh:
+                fh.write("year,score\n2023,1.96\n2024,33.0\n2025,71.5\n2026,97.0\n")
+            ser = plots.series_from_csv(csv_p, "year", "score", kind="area", label="SWE-bench", color=(18, 128, 106))
+            self.assertEqual(len(ser.points), 4)
+            self.assertAlmostEqual(ser.points[0][1], 1.96)
+
+            dp = plots.DataPlot((100, 80, 900, 620), x_domain=(2023, 2026), y_domain=(0, 100))
+            self.assertEqual(dp.data_xy(2023, 100), dp.uv(0.0, 0.0))
+            self.assertEqual(dp.data_xy(2026, 0), dp.uv(1.0, 1.0))
+
+            # Fractional progress interpolates smoothly between vertices
+            half = dp.polyline([(2023, 0), (2026, 100)], progress=0.5)
+            self.assertEqual(len(half), 2)
+            mx, my = dp.data_xy(2024.5, 50.0)
+            self.assertAlmostEqual(half[-1][0], mx, places=2)
+            self.assertAlmostEqual(half[-1][1], my, places=2)
+
+            # Log-scale coordinate mapping: 10 lies halfway between 1 and 100
+            dp_log = plots.DataPlot((0, 0, 500, 400), x_domain=(0, 10), y_domain=(1, 100), y_scale="log")
+            self.assertAlmostEqual(dp_log.norm_v(10.0), 0.5, places=5)
+
+            # Direct curve labels avoid colliding with curves and neighboring labels
+            im = Image.new("RGBA", (1000, 700), (244, 241, 232, 255))
+            s_flat = plots.PlotSeries([(2023, 2.0), (2026, 2.0)], kind="line", label="$0 baseline", color=(224, 60, 38))
+            boxes = dp.render(
+                im,
+                [ser, s_flat],
+                progress=1.0,
+                title="SWE-bench (%)",
+                x_ticks=(2023, 2024, 2025, 2026),
+                y_ticks=(0, 50, 100),
+            )
+            self.assertEqual(len(boxes), 2)
+            b0, b1 = boxes
+            ov_x = min(b0[2], b1[2]) - max(b0[0], b1[0])
+            ov_y = min(b0[3], b1[3]) - max(b0[1], b1[1])
+            self.assertFalse(ov_x > 0 and ov_y > 0, f"Direct labels overlapped: {boxes}")
+
+    def test_plot_card_uv_data_xy_and_rotated_stroke_points(self) -> None:
+        from essayfilm import desk, props as P
+
+        pts = [(0.0, 1.5), (1.0, 1.1), (2.0, 0.70), (3.0, 0.42)]
+        card = P.plot_card(
+            [{"points": pts, "kind": "line", "label": "Perplexity", "color": (198, 44, 34)}],
+            x_domain=(0.0, 3.0),
+            y_domain=(0.0, 2.0),
+            title="Log-Perplexity",
+            tag="EVALUATION",
+            x_ticks=(0, 1, 2, 3),
+            y_ticks=(0.0, 0.7, 1.4, 2.0),
+            draw_series=False,
+        )
+        self.assertEqual(card.data_xy(0.0, 2.0), card.uv(0.0, 0.0))
+        self.assertEqual(card.data_xy(3.0, 0.0), card.uv(1.0, 1.0))
+
+        # World-space `stroke_points` on a tilted desk card must match `desk.loc(ox, oy, rot, *card.data_xy(x, y))`
+        ox, oy, rot = -180.0, 95.0, -7.5
+        sp_world = card.stroke_points(pts, ox=ox, oy=oy, rot=rot, progress=1.0)
+        self.assertEqual(len(sp_world), len(pts))
+        for (xv, yv), (wx, wy) in zip(pts, sp_world):
+            ex, ey = desk.loc(ox, oy, rot, *card.data_xy(xv, yv))
+            self.assertAlmostEqual(wx, ex, places=4)
+            self.assertAlmostEqual(wy, ey, places=4)
+
+
 if __name__ == "__main__":
     unittest.main()

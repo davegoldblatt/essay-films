@@ -89,6 +89,13 @@ density, so `s=1.5` survives a 1.5x zoom without going soft.
 Sound comes for free: `mv`, `write`, `stroke` and `stamp` log their own events. Add others with
 `snd(time, name)`. The names are listed at the top of `essayfilm/foley.py`.
 
+**Live data plots (`essayfilm/plots.py` & `P.plot_card`):** Drive curves, area wedges, bar series, and scatter plots
+from exact numeric values or CSVs (`series_from_csv`) rather than eyeballed pixels. On non-`Desk` worlds
+(`editorial.DiptychScene`, posters, or `9:16` shorts inside `SAFE_STAGE_9X16`), render `plots.DataPlot` directly onto
+the frame (`plot.render(im, series, progress=u)`) and anchor loupes or callouts with `plot.data_xy(x, y)` /
+`plot.uv(u, v)`. On `Desk` worlds, `P.plot_card(...)` mounts the same `DataPlot` onto a sprite exposing
+`card.data_xy(x, y)`, `card.uv(u, v)`, and `card.stroke_points(pts, ox, oy, rot)` for live `s.stroke()` curves.
+
 ## 5. Look before you render
 
     ./film my_essay dur                  # lengths; warns about captions that run to three lines

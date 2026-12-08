@@ -65,7 +65,7 @@ generated stills or clips.
 
 ## Layout
 
-    essayfilm/   engine.py (drawing), desk.py (wood/paper/slate/blueprint/ledger worlds), props.py, foley.py, mix.py, craft.py, variants.py, shorts.py, cli.py
+    essayfilm/   engine.py (drawing), editorial.py (diptych/optical type/GIFs), plots.py (Tufte data plots), desk.py (wood/paper/slate/blueprint/ledger worlds), props.py, foley.py, mix.py, craft.py, variants.py, shorts.py, cli.py
     films/<film>/film.py        title, scene order, music plan
     films/<film>/variants.py    10 escalating-variance crux audition scenes (v01..v10) for Stage 1 review
     films/<film>/base.py        what every scene of the film shares
