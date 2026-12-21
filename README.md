@@ -8,7 +8,8 @@ Each film is a folder. The toolkit is shared.
 
 | Film | Essay | Length | Watch |
 | --- | --- | --- | --- |
-| [`films/aeon`](films/aeon) | [What to Expect From Aeon](https://davesquickhits.substack.com/p/what-to-expect-from-aeon), Quick Hits, Nov 2026 | 23:59 | [YouTube](https://youtu.be/qYpzRWO-CB4) |
+| [`films/aeon`](films/aeon) | [What to Expect From Aeon](https://davesquickhits.substack.com/p/what-to-expect-from-aeon), Quick Hits, Nov 2026 | 23:58 | [YouTube](https://youtu.be/qYpzRWO-CB4) |
+| [`films/prayer`](films/prayer) | [The AI Skeptic's Prayer](https://davesquickhits.substack.com/p/the-ai-skeptics-prayer), Quick Hits, Dec 2026 | 4:38 | [YouTube](https://youtu.be/L_cCIdJbBAU) |
 
 ## Start the next one
 
@@ -106,6 +107,7 @@ A frame takes 40 to 100 ms on one core.
 
 ## Licences of what is bundled
 
+- Toolkit and scene code: MIT. See [`LICENSE`](LICENSE).
 - `samples/`: Kenney sound packs, CC0. See `samples/LICENSE.txt`.
 - `fonts/`: open licences (SIL OFL, Apache 2.0, GUST, Bitstream Vera). `fonts/LICENSES.md` lists each one.
 - `films/aeon/music/`: Dave's own tracks, made with Suno. They belong to that film.
